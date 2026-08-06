@@ -1,29 +1,36 @@
-# ai_handler.py
+# ai_handler.py (LangChain version)
 import json
 import os
-from google import genai
-from google.genai import types
+import re
+from pydantic import BaseModel, Field
 
 # Global variables
 CONFIG = None
 MODEL = None
 
+# Pydantic Schemas for Structured Output
+class BulletsOutput(BaseModel):
+    bullets: list[str] = Field(description="Lista punktów opisujących doświadczenie zawodowe")
+
+class SkillCategory(BaseModel):
+    category: str = Field(description="Nazwa kategorii umiejętności, np. Języki programowania")
+    skills: list[str] = Field(description="Lista umiejętności w danej kategorii")
+
+class SkillsOutput(BaseModel):
+    skill_categories: list[SkillCategory] = Field(description="Kategorie umiejętności")
+
+class ProjectDescriptionOutput(BaseModel):
+    project_description: str = Field(description="Zwięzły, profesjonalny opis projektu")
+
+
 def load_prompt_from_file(prompt_name, language="pl"):
     """Load prompt from txt file in static/prompts folder"""
     prompt_file = f"{prompt_name}_{language}.txt"
-    # prompts are in static/prompts/, we're in static/python/
     prompt_path = os.path.join(os.path.dirname(__file__), '..', 'prompts', prompt_file)
     
     try:
-        print(f"DEBUG: Attempting to load prompt from: {prompt_path}")
         if not os.path.exists(prompt_path):
             print(f"DEBUG: Prompt file does not exist: {prompt_path}")
-            # Check if directory exists
-            prompt_dir = os.path.dirname(prompt_path)
-            if os.path.exists(prompt_dir):
-                print(f"DEBUG: Prompt directory exists, listing files: {os.listdir(prompt_dir)}")
-            else:
-                print(f"DEBUG: Prompt directory does not exist: {prompt_dir}")
             return None
             
         with open(prompt_path, 'r', encoding='utf-8') as f:
@@ -31,14 +38,7 @@ def load_prompt_from_file(prompt_name, language="pl"):
             if not content:
                 print(f"DEBUG: Prompt file is empty: {prompt_path}")
                 return None
-            print(f"DEBUG: Successfully loaded prompt from: {prompt_path} (length: {len(content)} chars)")
             return content
-    except FileNotFoundError:
-        print(f"DEBUG: Prompt file not found: {prompt_path}")
-        return None
-    except UnicodeDecodeError as e:
-        print(f"DEBUG: Unicode decode error loading prompt {prompt_path}: {e}")
-        return None
     except Exception as e:
         print(f"DEBUG: Error loading prompt {prompt_path}: {e}")
         return None
@@ -46,7 +46,6 @@ def load_prompt_from_file(prompt_name, language="pl"):
 def load_config():
     """Load AI configuration from ai_config.json"""
     global CONFIG
-    # ai_config.json is now in static/scripts/, not in static/python/
     ai_config_path = os.path.join(os.path.dirname(__file__), '..', 'scripts', 'ai_config.json')
     
     try:
@@ -68,29 +67,84 @@ def get_api_key_from_sources():
     """Get API key from config or environment"""
     if CONFIG and 'api_key' in CONFIG:
         return CONFIG['api_key']
-    return os.environ.get("GEMINI_API_KEY", "")
+    return os.environ.get("GEMINI_API_KEY", "") or os.environ.get("OPENAI_API_KEY", "")
 
 def initialize_llm():
-    """Initialize the Gemini model"""
+    """Initialize LLM using LangChain supporting multiple providers"""
     global MODEL
     try:
+        provider = CONFIG.get("provider", "google_genai") if CONFIG else "google_genai"
+        model_name = CONFIG.get("model_name", "gemini-2.5-flash-lite") if CONFIG else "gemini-2.5-flash-lite"
+        base_url = CONFIG.get("base_url", "").strip() if CONFIG else ""
         api_key = get_api_key_from_sources()
-        if not api_key or api_key == "YOUR_GEMINI_API_KEY_HERE":
+
+        if provider not in ["ollama", "local"] and (not api_key or api_key == "YOUR_GEMINI_API_KEY_HERE"):
             print("DEBUG: No valid API key found for LLM initialization")
             MODEL = None
             return False
+
+        print(f"DEBUG: Initializing LangChain LLM (provider={provider}, model={model_name}, base_url={base_url})...")
+        
+        if provider in ["google_genai", "google", "gemini"]:
+            from langchain_google_genai import ChatGoogleGenerativeAI
+            MODEL = ChatGoogleGenerativeAI(
+                model=model_name,
+                google_api_key=api_key,
+                temperature=0.7
+            )
+        elif provider == "openai":
+            from langchain_openai import ChatOpenAI
+            kwargs = {"model": model_name, "api_key": api_key or "not-needed", "temperature": 0.7}
+            if base_url:
+                kwargs["base_url"] = base_url
+            MODEL = ChatOpenAI(**kwargs)
+        elif provider in ["ollama", "local"]:
+            try:
+                from langchain_ollama import ChatOllama
+                MODEL = ChatOllama(
+                    model=model_name,
+                    base_url=base_url or "http://localhost:11434",
+                    temperature=0.7
+                )
+            except Exception as e_ollama:
+                print(f"DEBUG: Falling back to langchain_community ChatOllama: {e_ollama}")
+                from langchain_community.chat_models import ChatOllama
+                MODEL = ChatOllama(
+                    model=model_name,
+                    base_url=base_url or "http://localhost:11434",
+                    temperature=0.7
+                )
+        else:
+            from langchain.chat_models import init_chat_model
+            kwargs = {"model": model_name, "model_provider": provider, "api_key": api_key}
+            if base_url:
+                kwargs["base_url"] = base_url
+            MODEL = init_chat_model(**kwargs)
             
-        print(f"DEBUG: Attempting to initialize LLM with API key: {api_key[:10]}...")
-        client = genai.Client(api_key=api_key)
-        MODEL = client
-        print("DEBUG: LLM (Gemini) initialized successfully")
+        print("DEBUG: LangChain LLM initialized successfully")
         return True
     except Exception as e:
-        print(f"DEBUG: Error initializing LLM: {e}")
+        print(f"DEBUG: Error initializing LLM with LangChain: {e}")
         import traceback
         print(f"DEBUG: Full traceback: {traceback.format_exc()}")
         MODEL = None
         return False
+
+def _extract_text(res_content):
+    """Helper to extract string content from LangChain response"""
+    if isinstance(res_content, str):
+        return res_content
+    if isinstance(res_content, list):
+        parts = []
+        for part in res_content:
+            if isinstance(part, str):
+                parts.append(part)
+            elif isinstance(part, dict) and "text" in part:
+                parts.append(part["text"])
+            elif hasattr(part, "text"):
+                parts.append(part.text)
+        return "".join(parts)
+    return str(res_content)
 
 def generate_job_title(user_description, job_context="", company="", language="pl"):
     """Generate a professional job title from user description"""
@@ -108,26 +162,10 @@ def generate_job_title(user_description, job_context="", company="", language="p
             job_context=job_context
         )
 
-        contents = [
-            types.Content(
-                role="user",
-                parts=[types.Part.from_text(text=prompt)],
-            ),
-        ]
+        response = MODEL.invoke(prompt)
+        text_output = _extract_text(response.content).strip()
         
-        config = types.GenerateContentConfig(
-            response_mime_type="text/plain",
-            temperature=0.7,
-            max_output_tokens=50
-        )
-
-        response = MODEL.models.generate_content(
-            model="gemini-2.0-flash-exp",
-            contents=contents,
-            config=config,
-        )
-        
-        return {"generated_title": response.text.strip()}
+        return {"generated_title": text_output}
         
     except Exception as e:
         print(f"DEBUG: Error generating job title: {e}")
@@ -150,27 +188,23 @@ def generate_bullet_points(user_description, job_context="", company="", num_bul
             job_context=job_context
         )
 
-        contents = [
-            types.Content(
-                role="user",
-                parts=[types.Part.from_text(text=prompt)],
-            ),
-        ]
-        
-        config = types.GenerateContentConfig(
-            response_mime_type="application/json",
-            temperature=0.8,
-            max_output_tokens=500
-        )
-
-        response = MODEL.models.generate_content(
-            model="gemini-2.0-flash-exp",
-            contents=contents,
-            config=config,
-        )
-        
-        result = json.loads(response.text)
-        return {"generated_bullets": result.get("bullets", [])}
+        try:
+            structured_llm = MODEL.with_structured_output(BulletsOutput)
+            result = structured_llm.invoke(prompt)
+            if result and hasattr(result, "bullets"):
+                return {"generated_bullets": result.bullets}
+        except Exception as e_struct:
+            print(f"DEBUG: Structured output fallback for bullets: {e_struct}")
+            
+        # Fallback to direct text invoke
+        response = MODEL.invoke(prompt)
+        text_output = _extract_text(response.content).strip()
+        json_match = re.search(r'\{.*\}', text_output, re.DOTALL)
+        if json_match:
+            parsed = json.loads(json_match.group())
+            return {"generated_bullets": parsed.get("bullets", [])}
+            
+        return {"generated_bullets": [text_output]}
         
     except json.JSONDecodeError as e:
         print(f"DEBUG: JSON decode error: {e}")
@@ -194,27 +228,24 @@ def generate_skills_from_description(user_description, job_context="", language=
             job_context=job_context
         )
 
-        contents = [
-            types.Content(
-                role="user",
-                parts=[types.Part.from_text(text=prompt)],
-            ),
-        ]
-        
-        config = types.GenerateContentConfig(
-            response_mime_type="application/json",
-            temperature=0.7,
-            max_output_tokens=800
-        )
+        try:
+            structured_llm = MODEL.with_structured_output(SkillsOutput)
+            result = structured_llm.invoke(prompt)
+            if result and hasattr(result, "skill_categories"):
+                categories_list = [sc.model_dump() for sc in result.skill_categories]
+                return {"generated_skills": categories_list}
+        except Exception as e_struct:
+            print(f"DEBUG: Structured output fallback for skills: {e_struct}")
 
-        response = MODEL.models.generate_content(
-            model="gemini-2.0-flash-exp",
-            contents=contents,
-            config=config,
-        )
-        
-        result = json.loads(response.text)
-        return {"generated_skills": result.get("skill_categories", [])}
+        # Fallback
+        response = MODEL.invoke(prompt)
+        text_output = _extract_text(response.content).strip()
+        json_match = re.search(r'\{.*\}', text_output, re.DOTALL)
+        if json_match:
+            parsed = json.loads(json_match.group())
+            return {"generated_skills": parsed.get("skill_categories", [])}
+
+        return {"generated_skills": []}
         
     except json.JSONDecodeError as e:
         print(f"DEBUG: JSON decode error: {e}")
@@ -238,31 +269,18 @@ def generate_project_description(user_description, job_context="", language="pl"
             job_context=job_context
         )
 
-        contents = [
-            types.Content(
-                role="user",
-                parts=[types.Part.from_text(text=prompt)],
-            ),
-        ]
-        
-        config = types.GenerateContentConfig(
-            response_mime_type="application/json",
-            temperature=0.7,
-            max_output_tokens=300
-        )
+        try:
+            structured_llm = MODEL.with_structured_output(ProjectDescriptionOutput)
+            result = structured_llm.invoke(prompt)
+            if result and hasattr(result, "project_description"):
+                return {"generated_description": result.project_description}
+        except Exception as e_struct:
+            print(f"DEBUG: Structured output fallback for project description: {e_struct}")
 
-        response = MODEL.models.generate_content(
-            model="gemini-2.0-flash-exp",
-            contents=contents,
-            config=config,
-        )
+        response = MODEL.invoke(prompt)
+        text_output = _extract_text(response.content).strip()
+        return {"generated_description": text_output}
         
-        result = json.loads(response.text)
-        return {"generated_description": result.get("project_description", "")}
-        
-    except json.JSONDecodeError as e:
-        print(f"DEBUG: JSON decode error: {e}")
-        return {"error": "Błąd parsowania odpowiedzi AI" if language == "pl" else "Error parsing AI response"}
     except Exception as e:
         print(f"DEBUG: Error generating project description: {e}")
         return {"error": f"Błąd generowania opisu projektu: {str(e)}" if language == "pl" else f"Error generating project description: {str(e)}"}
@@ -312,7 +330,6 @@ def generate_cover_letter(resume_data, job_context="", language="pl"):
             projects_list.append(proj_text)
         projects_text = '; '.join(projects_list)
         
-        # Create prompt without personal name/contact data
         prompt = prompt_template.format(
             experience=experience_text,
             education=education_text,
@@ -321,26 +338,8 @@ def generate_cover_letter(resume_data, job_context="", language="pl"):
             job_context=job_context
         )
 
-        contents = [
-            types.Content(
-                role="user",
-                parts=[types.Part.from_text(text=prompt)],
-            ),
-        ]
-        
-        config = types.GenerateContentConfig(
-            response_mime_type="text/plain",
-            temperature=0.8,
-            max_output_tokens=800  # Generous limit for 5-6 sentences
-        )
-
-        response = MODEL.models.generate_content(
-            model="gemini-2.0-flash-exp",
-            contents=contents,
-            config=config,
-        )
-        
-        cover_letter_content = response.text.strip()
+        response = MODEL.invoke(prompt)
+        cover_letter_content = _extract_text(response.content).strip()
         
         # Remove any markdown formatting if present
         if cover_letter_content.startswith('```') and cover_letter_content.endswith('```'):
@@ -357,6 +356,10 @@ def generate_cover_letter(resume_data, job_context="", language="pl"):
 
 def check_api_key_validity():
     """Check if API key is valid and return status"""
+    provider = CONFIG.get("provider", "google_genai") if CONFIG else "google_genai"
+    if provider in ["ollama", "local"]:
+        return 3, "Lokalny model (Ollama)", True
+        
     api_key = get_api_key_from_sources()
     
     if not api_key:

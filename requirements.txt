@@ -1,5 +1,9 @@
-# Updated requirements.txt
 flask
 playwright
 Werkzeug
-google-genai
+langchain
+langchain-core
+langchain-google-genai
+langchain-openai
+langchain-community
+pydantic

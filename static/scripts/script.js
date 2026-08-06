@@ -7,11 +7,13 @@ document.addEventListener('DOMContentLoaded', () => {
             'app-title': 'ResuAI - Inteligentny Generator CV',
             'app-subtitle': 'Edytuj swoje CV używając formularza poniżej. AI może pomóc w generowaniu treści na podstawie Twojego opisu i docelowej oferty pracy.',
             
-            // API Key
-            'api-key-title-text': 'Zarządzanie Kluczem API',
-            'get-key-help': 'Pomoc z Kluczem',
-            'api-key-label': 'Klucz API Gemini:',
-            'save-key-text': 'Zapisz Klucz',
+            // API Key & LLM Settings
+            'api-key-title-text': 'Ustawienia Silnika AI i Modelu',
+            'get-key-help': 'Pomoc z Kluczem API',
+            'ai-provider-label': 'Dostawca LLM (Provider):',
+            'ai-model-label': 'Nazwa Modelu (Model Name):',
+            'api-key-label': 'Klucz API (API Key):',
+            'save-key-text': 'Zapisz Ustawienia AI',
             
             // Job Context
             'job-context-label': 'Docelowa Oferta Pracy (dla kontekstu AI):',
@@ -123,11 +125,13 @@ document.addEventListener('DOMContentLoaded', () => {
             'app-title': 'ResuAI - AI Powered Resume Builder',
             'app-subtitle': 'Edit your resume using the form below. AI can help generate content based on your input and a target job description.',
             
-            // API Key
-            'api-key-title-text': 'API Key Management',
+            // API Key & LLM Settings
+            'api-key-title-text': 'AI Engine & Model Settings',
             'get-key-help': 'Get Key Help',
-            'api-key-label': 'Gemini API Key:',
-            'save-key-text': 'Save Key',
+            'ai-provider-label': 'LLM Provider:',
+            'ai-model-label': 'Model Name:',
+            'api-key-label': 'API Key:',
+            'save-key-text': 'Save AI Settings',
             
             // Job Context
             'job-context-label': 'Target Job Description (for AI context):',
@@ -404,6 +408,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const certificationEntriesContainer = document.getElementById('certification-entries-container');
     const addCertificationBtn = document.getElementById('add-certification-btn');
 
+    const aiProviderSelect = document.getElementById('ai-provider-select');
+    const aiModelNameInput = document.getElementById('ai-model-name-input');
+    const aiBaseUrlInput = document.getElementById('ai-base-url-input');
     const apiKeyInput = document.getElementById('api-key-input');
     const saveApiKeyBtn = document.getElementById('save-api-key-btn');
     const apiKeyStatusDiv = document.getElementById('api-key-status');
@@ -413,11 +420,32 @@ document.addEventListener('DOMContentLoaded', () => {
     // --- Utility ---
     function uid() { return Date.now().toString(36) + Math.random().toString(36).substr(2, 9); }
 
- // --- API Key Management ---
+    function toggleBaseUrlVisibility() {
+        const aiBaseUrlGroup = document.getElementById('ai-base-url-group');
+        if (aiProviderSelect && aiBaseUrlGroup) {
+            if (aiProviderSelect.value === 'ollama' || aiProviderSelect.value === 'local') {
+                aiBaseUrlGroup.style.display = 'block';
+            } else {
+                aiBaseUrlGroup.style.display = 'none';
+            }
+        }
+    }
+
+    // --- API Key & AI Settings Management ---
     async function fetchApiKeyStatus() {
         try {
             const response = await fetch('/get_api_key_status');
             const data = await response.json();
+            if (aiProviderSelect && data.provider) {
+                aiProviderSelect.value = data.provider;
+            }
+            if (aiModelNameInput && data.model_name) {
+                aiModelNameInput.value = data.model_name;
+            }
+            if (aiBaseUrlInput && data.base_url !== undefined) {
+                aiBaseUrlInput.value = data.base_url;
+            }
+            toggleBaseUrlVisibility();
             updateApiKeyStatusUI(data.status_code, data.message, data.key_preview);
         } catch (error) {
             console.error("Error fetching API key status:", error);
@@ -435,32 +463,60 @@ document.addEventListener('DOMContentLoaded', () => {
         
         apiKeyStatusDiv.innerHTML = `<span class="iconify" data-icon="${icon}"></span> ${message}`;
         if (keyPreview && (statusCode === 'active' || statusCode === 'error')) { // Show preview if set, even if error
-             apiKeyStatusDiv.innerHTML += ` (Current: ${keyPreview})`;
+             apiKeyStatusDiv.innerHTML += ` (Podgląd klucza: ${keyPreview})`;
         }
         if (window.Iconify) window.Iconify.scan(apiKeyStatusDiv);
     }
 
+    if (aiProviderSelect) {
+        aiProviderSelect.addEventListener('change', () => {
+            const selectedProvider = aiProviderSelect.value;
+            toggleBaseUrlVisibility();
+            if (selectedProvider === 'google_genai') {
+                if (aiModelNameInput) aiModelNameInput.value = 'gemini-2.5-flash-lite';
+            } else if (selectedProvider === 'openai') {
+                if (aiModelNameInput) aiModelNameInput.value = 'gpt-4o-mini';
+            } else if (selectedProvider === 'anthropic') {
+                if (aiModelNameInput) aiModelNameInput.value = 'claude-3-5-sonnet-20241022';
+            } else if (selectedProvider === 'ollama') {
+                if (aiModelNameInput) aiModelNameInput.value = 'llama3';
+                if (aiBaseUrlInput && (!aiBaseUrlInput.value || aiBaseUrlInput.value.trim() === '')) {
+                    aiBaseUrlInput.value = 'http://localhost:11434';
+                }
+            }
+        });
+    }
+
     if (saveApiKeyBtn) {
         saveApiKeyBtn.addEventListener('click', async () => {
+            const providerValue = aiProviderSelect ? aiProviderSelect.value : 'google_genai';
+            const modelNameValue = aiModelNameInput ? aiModelNameInput.value.trim() : 'gemini-2.5-flash-lite';
+            const baseUrlValue = aiBaseUrlInput ? aiBaseUrlInput.value.trim() : '';
             const keyValue = apiKeyInput.value.trim();
-            if (!keyValue) {
-                showStatusMessage("API Key field is empty.", true);
+            
+            if (!keyValue && providerValue !== 'ollama' && providerValue !== 'local') {
+                showStatusMessage("Wprowadź klucz API przed zapisaniem.", true);
                 return;
             }
-            showStatusMessage("Saving API Key...", false, true);
+            showStatusMessage("Zapisywanie ustawień AI...", false, true);
             try {
                 const response = await fetch('/save_api_key', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ api_key: keyValue })
+                    body: JSON.stringify({
+                        provider: providerValue,
+                        model_name: modelNameValue,
+                        base_url: baseUrlValue,
+                        api_key: keyValue
+                    })
                 });
                 const result = await response.json();
                 showStatusMessage(result.message, result.status !== 'success' && result.status !== 'warning');
                 fetchApiKeyStatus(); // Refresh status from backend
-                if (result.status === 'success') apiKeyInput.value = ''; // Clear field on success
+                if (result.status === 'success') apiKeyInput.value = ''; // Clear secret field on success
             } catch (error) {
-                showStatusMessage(`Error saving API Key: ${error.message}`, true);
-                fetchApiKeyStatus(); // Refresh status even on client error
+                showStatusMessage(`Błąd zapisywania ustawień AI: ${error.message}`, true);
+                fetchApiKeyStatus();
             }
         });
     }

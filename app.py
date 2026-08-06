@@ -56,7 +56,13 @@ def ensure_ai_config_exists():
                     "generate_skills": "Error: Default prompt for skills. Configure in ai_config.json."
                 }
                 with open(AI_CONFIG_PATH, 'w', encoding='utf-8') as f:
-                    json.dump({"api_key": "YOUR_GEMINI_API_KEY_HERE", "prompts": base_prompts}, f, indent=4)
+                    json.dump({
+                        "provider": "google_genai",
+                        "model_name": "gemini-2.5-flash-lite",
+                        "base_url": "http://localhost:11434",
+                        "api_key": "YOUR_GEMINI_API_KEY_HERE",
+                        "prompts": base_prompts
+                    }, f, indent=4)
                 print(f"Created minimal {AI_CONFIG_PATH} as example was missing. Please configure.")
                 return True
             except Exception as e_create:
@@ -480,43 +486,70 @@ def get_template_json():
 @app.route('/save_api_key', methods=['POST'])
 def save_api_key():
     data = request.json
-    api_key_value = data.get('api_key')
-    if not api_key_value: return jsonify({"status": "error", "message": "No API key provided."}), 400
+    api_key_value = data.get('api_key', '')
+    provider_value = data.get('provider', 'google_genai')
+    model_name_value = data.get('model_name', 'gemini-2.5-flash-lite')
+    base_url_value = data.get('base_url', '')
+    
+    if not api_key_value and provider_value not in ['ollama', 'local']:
+        return jsonify({"status": "error", "message": "No API key provided."}), 400
+        
     ensure_ai_config_exists()
     try:
         if not ai_handler.load_config():
-             if not ai_handler.CONFIG: ai_handler.CONFIG = {} 
+            if not ai_handler.CONFIG: ai_handler.CONFIG = {}
+            
         ai_handler.CONFIG['api_key'] = api_key_value
-        with open(AI_CONFIG_PATH, 'w', encoding='utf-8') as f: json.dump(ai_handler.CONFIG, f, indent=4)
-        print(f"API Key saved to {AI_CONFIG_PATH}. Re-initializing LLM.")
-        ai_handler.MODEL = None # Use MODEL
-        init_success = ai_handler.initialize_llm() # Use initialize_llm
-        if init_success: return jsonify({"status": "success", "message": "API Key saved and LLM re-initialized."})
-        else: return jsonify({"status": "warning", "message": "API Key saved, but LLM re-init failed."})
+        ai_handler.CONFIG['provider'] = provider_value
+        ai_handler.CONFIG['model_name'] = model_name_value
+        ai_handler.CONFIG['base_url'] = base_url_value
+        
+        with open(AI_CONFIG_PATH, 'w', encoding='utf-8') as f:
+            json.dump(ai_handler.CONFIG, f, indent=4)
+            
+        print(f"AI Config saved to {AI_CONFIG_PATH}. Re-initializing LLM ({provider_value} / {model_name_value}).")
+        ai_handler.MODEL = None
+        init_success = ai_handler.initialize_llm()
+        if init_success:
+            return jsonify({"status": "success", "message": f"Konfiguracja AI zapisana ({provider_value} / {model_name_value}). LLM zinicjalizowany."})
+        else:
+            return jsonify({"status": "warning", "message": f"Konfiguracja zapisana, ale inicjalizacja LLM nie powiodła się."})
     except Exception as e:
-        return jsonify({"status": "error", "message": f"Server error saving API Key: {str(e)}"}), 500
+        return jsonify({"status": "error", "message": f"Błąd serwera podczas zapisywania konfiguracji AI: {str(e)}"}), 500
 
 @app.route('/get_api_key_status', methods=['GET'])
 def get_api_key_status():
     if ai_handler.CONFIG is None: ai_handler.load_config()
+    provider = ai_handler.CONFIG.get('provider', 'google_genai') if ai_handler.CONFIG else 'google_genai'
+    model_name = ai_handler.CONFIG.get('model_name', 'gemini-2.5-flash-lite') if ai_handler.CONFIG else 'gemini-2.5-flash-lite'
+    base_url = ai_handler.CONFIG.get('base_url', '') if ai_handler.CONFIG else ''
     key_value = ai_handler.get_api_key_from_sources()
+    
     status, message, is_set = ai_handler.check_api_key_validity()
-    is_valid_format = bool(key_value and key_value != "YOUR_GEMINI_API_KEY_HERE")
+    is_valid_format = bool(key_value and key_value != "YOUR_GEMINI_API_KEY_HERE") or (provider in ["ollama", "local"])
+    
     if is_valid_format:
         is_set = True
-        if ai_handler.MODEL is not None: # Use MODEL
-            status, message = "active", "API Key set & LLM active."
+        if ai_handler.MODEL is not None:
+            status, message = "active", f"Aktywny ({provider} / {model_name})"
         else:
-            if ai_handler.initialize_llm(): # Use initialize_llm. No need to force reload config if just checking status on an existing key.
-                status, message = "active", "API Key set & LLM init success."
-                # ai_handler.MODEL = None # Optionally reset if only for status check
-                # ai_handler.initialize_llm()
-            else: status, message = "error", "API Key set but LLM init failed."
-    elif key_value == "YOUR_GEMINI_API_KEY_HERE": status, message = "placeholder", "API Key is placeholder."
-    else: status, message = "not_set", "API Key not set."
+            if ai_handler.initialize_llm():
+                status, message = "active", f"Aktywny ({provider} / {model_name})"
+            else:
+                status, message = "error", f"Błąd inicjalizacji ({provider} / {model_name})"
+    elif key_value == "YOUR_GEMINI_API_KEY_HERE":
+        status, message = "placeholder", "Klucz API jest wartością zastępczą (placeholder)."
+    else:
+        status, message = "not_set", "Klucz API nie został ustawiony."
+        
     return jsonify({
-        "status_code": status, "message": message, "is_set": is_set,
-        "key_preview": (key_value[:4] + "..." + key_value[-4:]) if is_valid_format and key_value and len(key_value) > 8 else "N/A"
+        "status_code": status,
+        "message": message,
+        "is_set": is_set,
+        "provider": provider,
+        "model_name": model_name,
+        "base_url": base_url,
+        "key_preview": (key_value[:4] + "..." + key_value[-4:]) if is_valid_format and key_value and len(key_value) > 8 else ("Brak (Lokalny)" if provider in ["ollama", "local"] else "N/A")
     })
 
 @app.route('/ai_generate', methods=['POST'])
