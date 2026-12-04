@@ -10,3 +10,4 @@ tests/__pycache__
 static/uploads
 node_modules
 .env
+.pytest_cache
