@@ -113,12 +113,13 @@ def find_application_list() -> list[dict]:
     application_list = []
     for row in row_list:
         draft = json.loads(row["cv_draft_json"])
-        first_experience = draft["experience"][0]
+        # Draft z poprzedniego kontraktu nie ma firmy; stary wiersz nie może wywalić listy.
+        first_experience = (draft.get("experience") or [{}])[0]
         application_list.append(
             {
                 "application_id": row["application_id"],
-                "company_name": first_experience["company_name"],
-                "title_presented": first_experience["title_presented"],
+                "company_name": first_experience.get("company_name", ""),
+                "title_presented": first_experience.get("title_presented", ""),
                 "saved_at": row["saved_at"],
                 "language_code": row["language_code"],
                 "revision": row["revision"],

@@ -8,7 +8,7 @@ from contextlib import closing
 
 from core.application import load_application_record
 from core.db import connect_personal
-from core.errors import MissingTranslationError
+from core.errors import InvalidPayloadError, MissingTranslationError
 
 
 def pick_language(polish_text: str | None, english_text: str | None, language_code: str) -> str:
@@ -61,6 +61,12 @@ def merge_cv(cv_draft: dict) -> dict:
         contact_item_list = _contact_item_list(connection)
         education_list = _education_list(connection)
         certification_list = _certification_list(connection)
+
+    # Draft z poprzedniego kontraktu nie ma firmy ani punktów: mówimy to wprost, zamiast KeyError.
+    for index, experience in enumerate(cv_draft["experience"]):
+        for field_name in ("title_presented", "company_name", "period_start", "bullet_list"):
+            if field_name not in experience:
+                raise InvalidPayloadError(f"experience[{index}].{field_name}")
 
     # Kolejność narzuca serwer: agent dat nie widzi w katalogu, więc sortujemy po okresie.
     experience_list = sorted(
