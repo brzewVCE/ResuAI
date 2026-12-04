@@ -15,3 +15,10 @@ frontend/dist
 static/app
 venv
 .venv
+static/python
+static/scripts
+static/style
+static/docs
+static/prompts
+templates
+core/writing_guidelines
