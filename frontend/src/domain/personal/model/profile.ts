@@ -1,0 +1,45 @@
+/** Profil osobowy: to, czego agent nie widzi nigdy. */
+
+export type ContactItem = {
+  contact_item_id: string;
+  type: string;
+  label: string;
+  value: string;
+  link: string | null;
+};
+
+export type Education = {
+  education_id: string;
+  university: string;
+  degree: string;
+  location: string | null;
+  date: string;
+  description_pl: string | null;
+  description_en: string | null;
+};
+
+export type Certification = {
+  certification_id: string;
+  name_pl: string;
+  name_en: string | null;
+  issuer: string | null;
+  cert_id: string | null;
+  date: string | null;
+};
+
+export type RolePrivate = {
+  role_id: string;
+  company_name: string;
+  period_start: string;
+  period_end: string | null;
+  location: string | null;
+};
+
+export type PersonalProfile = {
+  full_name: string;
+  profile_picture_path: string | null;
+  contact_item_list: ContactItem[];
+  education_list: Education[];
+  certification_list: Certification[];
+  role_private_list: RolePrivate[];
+};

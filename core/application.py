@@ -4,7 +4,7 @@ import json
 from contextlib import closing
 from datetime import UTC, datetime
 
-from core.db import connect_qualification
+from core.db import connect_personal, connect_qualification
 from core.errors import ApplicationNotFoundError
 from core.ids import new_id
 
@@ -227,3 +227,30 @@ def save_render(cv_version_id: str, pdf_path: str) -> None:
             "UPDATE cv_versions SET pdf_path = ? WHERE cv_version_id = ?",
             (pdf_path, cv_version_id),
         )
+
+
+def find_application_for_console_list() -> list[dict]:
+    """Lista dla konsoli: z nazwą firmy, bo konsola ma dostęp do personal.db."""
+    application_list = find_application_list()
+    with closing(connect_personal()) as connection:
+        company_by_role_dict = {
+            row["role_id"]: row["company"]
+            for row in connection.execute("SELECT role_id, company FROM role_private")
+        }
+
+    company_by_application_dict = {}
+    with closing(connect_qualification()) as connection:
+        for row in connection.execute(
+            "SELECT application_id, cv_draft_json FROM cv_versions"
+        ):
+            draft = json.loads(row["cv_draft_json"])
+            first_role_id = draft["experience"][0]["role_id"]
+            company_by_application_dict[row["application_id"]] = company_by_role_dict.get(first_role_id, "")
+
+    return [
+        {
+            **application,
+            "company_name": company_by_application_dict.get(application["application_id"], ""),
+        }
+        for application in application_list
+    ]

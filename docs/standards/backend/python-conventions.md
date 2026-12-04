@@ -13,6 +13,7 @@ ResuAI to lokalne narzędzie jednego użytkownika, uruchamiane w Dockerze: `app.
 | `core/application.py` | zapis oferty, aplikacji, rewizji i zdarzenia w jednej transakcji, `EVENT_TYPE_LIST` | walidacji, renderu, decyzji domenowych |
 | `core/preview.py` | token podglądu w wolumenie kwalifikacji, budowa `preview_url` z `RESUAI_HOST_PORT` | renderu, SQL-a |
 | `core/render.py` | PDF przez Playwright: otwiera trasę podglądu, czeka na `data-cv-ready`, zapisuje plik i ścieżkę w rewizji | zapisów draftu, walidacji |
+| `core/personal.py` | odczyt i zapis profilu osobowego z konsoli, walidacja pól | renderu, SQL-a poza `core/db.py` |
 | `spa.py` | katalog builda SPA, fallback tras klienta na `index.html`, blokada wyjścia poza katalog | renderu, SQL-a, wiedzy o domenie |
 | `core/merge.py` | jedyny moduł, który scala `role_id` z `personal.db` | renderu, HTTP |
 | `core/render.py` | HTML → PDF (Playwright) | zapisów do bazy |

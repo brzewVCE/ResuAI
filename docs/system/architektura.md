@@ -16,7 +16,7 @@ flowchart LR
   Spa["SPA SolidJS\nbuild z frontend/"]
   MCP["kontener mcp\ndocker run -i --network none"]
   Console["kontener console\nFlask, 127.0.0.1:$RESUAI_HOST_PORT"]
-  Core["core/\ndb · catalog · application · merge · preview · render · validate · guidelines · ids"]
+  Core["core/\ndb · catalog · application · personal · merge · preview · render · validate · guidelines · ids"]
   Qual[("wolumen resuai-qualifications\n/data: resuai.db, pdf/")]
   Pers[("wolumen resuai-personal\n/personal: personal.db, uploads/")]
 

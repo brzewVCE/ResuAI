@@ -5,17 +5,25 @@ import json
 import re
 import io # Make sure io is imported if used for PDF export
 from flask import Flask, render_template, request, send_file, jsonify
-from playwright.sync_api import sync_playwright # Make sure this is imported
+try:  # Playwright jest potrzebny tylko trasom legacy; render PDF importuje go sam.
+    from playwright.sync_api import sync_playwright  # Make sure this is imported
+except Exception:  # noqa: BLE001 — brak przeglądarki nie może blokować importu
+    sync_playwright = None
 from werkzeug.utils import secure_filename
 
-from static.python import ai_handler # Import from new location
+try:  # Warstwa AI jest opcjonalna: bez niej konsola nadal serwuje SPA, podgląd i PDF.
+    from static.python import ai_handler  # Import from new location
+except Exception:  # noqa: BLE001 — brak langchain nie może blokować importu
+    ai_handler = None
 
 import spa as spa_console
 
 import core.preview as preview
 from core.errors import ResuaiError
 from core.merge import compose_application
-from core.db import personal_home
+from core.application import find_application_for_console_list
+from core.db import connect_personal, personal_home
+from core.personal import load_personal_profile, save_personal_profile
 from core.render import render_pdf
 
 app = Flask(__name__)
@@ -249,6 +257,79 @@ def index():
 @app.route('/<path:frontend_path>')
 def serve_console(frontend_path: str):
     return _send_console_file(frontend_path)
+
+
+PROBLEM_TITLE_BY_STATUS = {
+    400: "Bad Request",
+    404: "Not Found",
+    409: "Conflict",
+    500: "Server Error",
+}
+
+
+@app.errorhandler(ResuaiError)
+def handle_resuai_error(error: ResuaiError):
+    """Jedno miejsce, w którym wyjątek domenowy staje się `application/problem+json`."""
+    response = jsonify({
+        "type": "about:blank",
+        "title": PROBLEM_TITLE_BY_STATUS.get(error.status, "Error"),
+        "status": error.status,
+        "detail": PROBLEM_TITLE_BY_STATUS.get(error.status, "Error"),
+        "errors": ", ".join(error.error_list()),
+    })
+    response.status_code = error.status
+    response.content_type = "application/problem+json"
+    return response
+
+
+@app.route('/api/health')
+def api_health():
+    return jsonify({"status": "ok"})
+
+
+@app.route('/api/personal')
+def api_personal():
+    return jsonify(load_personal_profile())
+
+
+@app.route('/api/personal/save', methods=['POST'])
+def api_personal_save():
+    save_personal_profile(request.get_json(silent=True) or {})
+    return jsonify(load_personal_profile())
+
+
+@app.route('/api/cv-token')
+def api_cv_token():
+    """Token podglądu dla SPA — bez niego lista aplikacji nie zbuduje linku do CV."""
+    return jsonify({"token": preview.preview_token()})
+
+
+@app.route('/api/application')
+def api_application():
+    return jsonify({"application_list": find_application_for_console_list()})
+
+
+@app.route('/api/photo/upload', methods=['POST'])
+def api_photo_upload():
+    photo_file = request.files.get("photo")
+    if photo_file is None or not allowed_file(photo_file.filename or ""):
+        return jsonify({
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "Photo must be png, jpg or webp",
+        }), 400
+
+    extension = os.path.splitext(secure_filename(photo_file.filename))[1].lower()
+    folder = uploads_folder()
+    os.makedirs(folder, exist_ok=True)
+    stored_path = os.path.join(folder, f"profile_image{extension}")
+    photo_file.save(stored_path)
+
+    with connect_personal() as connection, connection:
+        connection.execute("UPDATE profile SET profile_picture_path = ?", (stored_path,))
+
+    return jsonify({"status": "ok", "profile_picture_path": stored_path})
 
 
 @app.route('/api/pdf/<application_id>', methods=['POST'])

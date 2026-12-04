@@ -1,9 +1,8 @@
 import type { Component } from "solid-js";
 import { A, Route, Router } from "@solidjs/router";
 
-import { ApplicationListPage } from "@/app/route/ApplicationListPage";
-import { CvPage } from "@/app/route/CvPage";
-import { ProfilePage } from "@/app/route/ProfilePage";
+import { ApplicationListPage, CvPage } from "@/domain/application";
+import { ProfilePage } from "@/domain/personal";
 import { main, navigation, shell } from "@/app/shell.css";
 
 const Shell: Component<{ children?: unknown }> = (props) => (

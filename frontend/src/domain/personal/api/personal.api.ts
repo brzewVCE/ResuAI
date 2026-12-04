@@ -1,0 +1,16 @@
+import { fetchJson, postJson, type ApiResult } from "@/shared/api/client";
+import type { PersonalProfile } from "@/domain/personal/model/profile";
+
+export function loadPersonalProfile(): Promise<ApiResult<PersonalProfile>> {
+  return fetchJson<PersonalProfile>("/api/personal");
+}
+
+export function savePersonalProfile(profile: PersonalProfile): Promise<ApiResult<PersonalProfile>> {
+  return postJson<PersonalProfile>("/api/personal/save", profile);
+}
+
+export function uploadPhoto(file: File): Promise<ApiResult<{ status: string; profile_picture_path: string }>> {
+  const body = new FormData();
+  body.set("photo", file);
+  return fetchJson("/api/photo/upload", { method: "POST", body });
+}
