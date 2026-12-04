@@ -23,7 +23,8 @@ def load_personal_profile() -> dict:
         education_list = [
             dict(row)
             for row in connection.execute(
-                "SELECT education_id, university, degree, location, date, description_pl, description_en"
+                "SELECT education_id, university, degree_pl, degree_en, location, date,"
+                " description_pl, description_en"
                 " FROM education ORDER BY date DESC"
             )
         ]
@@ -90,12 +91,14 @@ def save_personal_profile(payload: dict) -> None:
         for education in payload.get("education_list", []):
             connection.execute(
                 "INSERT INTO education"
-                " (education_id, university, degree, location, date, description_pl, description_en)"
-                " VALUES (?, ?, ?, ?, ?, ?, ?)",
+                " (education_id, university, degree_pl, degree_en, location, date,"
+                " description_pl, description_en)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     education["education_id"],
                     education["university"],
-                    education["degree"],
+                    education["degree_pl"],
+                    education.get("degree_en"),
                     education.get("location"),
                     education["date"],
                     education.get("description_pl"),

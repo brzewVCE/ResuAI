@@ -28,14 +28,16 @@ def _education_list(connection) -> list[dict]:
         {
             "education_id": row["education_id"],
             "university": row["university"],
-            "degree": row["degree"],
+            "degree_pl": row["degree_pl"],
+            "degree_en": row["degree_en"],
             "location": row["location"],
             "date": row["date"],
             "description_pl": row["description_pl"],
             "description_en": row["description_en"],
         }
         for row in connection.execute(
-            "SELECT education_id, university, degree, location, date, description_pl, description_en"
+            "SELECT education_id, university, degree_pl, degree_en, location, date,"
+            " description_pl, description_en"
             " FROM education ORDER BY date DESC"
         )
     ]

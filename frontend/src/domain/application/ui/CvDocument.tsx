@@ -21,6 +21,14 @@ function periodLabel(periodStart: string, periodEnd: string | null): string {
   return `${periodStart} – ${periodEnd ?? "obecnie"}`;
 }
 
+/** Wersja językowa pola. Brak tłumaczenia to błąd w backendzie (ticket 08), nie fallback. */
+function pickLanguage(polishText: string, englishText: string | null, languageCode: string): string {
+  if (languageCode === "en") {
+    return englishText ?? "";
+  }
+  return polishText;
+}
+
 /** Dokument CV. Znacznik `data-cv-ready` pojawia się dopiero z danymi — czeka na niego PDF. */
 export function CvDocument(props: CvDocumentProps): JSX.Element {
   return (
@@ -84,7 +92,8 @@ export function CvDocument(props: CvDocumentProps): JSX.Element {
         <For each={props.composition.education_list}>
           {(education) => (
             <p class={roleMeta}>
-              {education.degree}, {education.university} ({education.date})
+              {pickLanguage(education.degree_pl, education.degree_en, props.composition.language_code)},{" "}
+              {education.university} ({education.date})
             </p>
           )}
         </For>
@@ -95,7 +104,7 @@ export function CvDocument(props: CvDocumentProps): JSX.Element {
         <For each={props.composition.certification_list}>
           {(certification) => (
             <p class={roleMeta}>
-              {certification.name_pl}
+              {pickLanguage(certification.name_pl, certification.name_en, props.composition.language_code)}
               {certification.issuer === null ? "" : ` — ${certification.issuer}`}
             </p>
           )}

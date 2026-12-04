@@ -11,7 +11,8 @@ export type ContactItem = {
 export type Education = {
   education_id: string;
   university: string;
-  degree: string;
+  degree_pl: string;
+  degree_en: string | null;
   location: string | null;
   date: string;
   description_pl: string | null;

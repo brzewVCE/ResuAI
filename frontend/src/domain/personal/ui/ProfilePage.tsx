@@ -122,8 +122,14 @@ export function ProfilePage(): JSX.Element {
                     onInput={(event) => setProfile("education_list", index(), "university", event.currentTarget.value)}
                   />
                   <Input
-                    value={education.degree}
-                    onInput={(event) => setProfile("education_list", index(), "degree", event.currentTarget.value)}
+                    value={education.degree_pl}
+                    placeholder="tytuł PL"
+                    onInput={(event) => setProfile("education_list", index(), "degree_pl", event.currentTarget.value)}
+                  />
+                  <Input
+                    value={education.degree_en ?? ""}
+                    placeholder="tytuł EN"
+                    onInput={(event) => setProfile("education_list", index(), "degree_en", event.currentTarget.value)}
                   />
                   <Input
                     value={education.date}
@@ -146,7 +152,15 @@ export function ProfilePage(): JSX.Element {
                     }
                   />
                   <Input
+                    value={certification.name_en ?? ""}
+                    placeholder="nazwa EN"
+                    onInput={(event) =>
+                      setProfile("certification_list", index(), "name_en", event.currentTarget.value)
+                    }
+                  />
+                  <Input
                     value={certification.issuer ?? ""}
+                    placeholder="wystawca"
                     onInput={(event) => setProfile("certification_list", index(), "issuer", event.currentTarget.value)}
                   />
                 </div>

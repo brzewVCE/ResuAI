@@ -110,7 +110,8 @@ CREATE TABLE IF NOT EXISTS contact_items (
 CREATE TABLE IF NOT EXISTS education (
     education_id TEXT PRIMARY KEY,
     university TEXT NOT NULL,
-    degree TEXT NOT NULL,
+    degree_pl TEXT NOT NULL,
+    degree_en TEXT,
     location TEXT,
     date TEXT NOT NULL,
     description_pl TEXT,
@@ -150,9 +151,29 @@ def connect_personal() -> sqlite3.Connection:
     return connection
 
 
+ADDITIVE_COLUMN_LIST = (
+    ("education", "degree_pl", "TEXT"),
+    ("education", "degree_en", "TEXT"),
+)
+
+
+def _ensure_additive_column(connection: sqlite3.Connection) -> None:
+    """Dokłada brakujące kolumny do istniejącej bazy — jedyne dozwolone rozszerzenie schematu."""
+    column_name_set = {row[1] for row in connection.execute("PRAGMA table_info(education)")}
+
+    for table_name, column_name, column_type in ADDITIVE_COLUMN_LIST:
+        if column_name not in column_name_set:
+            connection.execute(f"ALTER TABLE {table_name} ADD COLUMN {column_name} {column_type}")
+
+    if "degree" in column_name_set:
+        connection.execute("UPDATE education SET degree_pl = degree WHERE degree_pl IS NULL")
+
+
 def init_schema() -> None:
-    """Tworzy schemat w obu bazach. Bez migracji: nowe tabele przy pierwszym użyciu."""
+    """Tworzy schemat w obu bazach. Bez migracji: nowe tabele i kolumny przy pierwszym użyciu."""
     with closing(connect_qualification()) as connection, connection:
         connection.executescript(SCHEMA_SQL)
     with closing(connect_personal()) as connection, connection:
         connection.executescript(PERSONAL_SCHEMA_SQL)
+        _ensure_additive_column(connection)
+
