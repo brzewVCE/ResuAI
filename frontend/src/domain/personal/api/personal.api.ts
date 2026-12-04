@@ -18,3 +18,15 @@ export function uploadPhoto(file: File): Promise<ApiResult<{ status: string; pro
 export function deleteRole(roleId: string): Promise<ApiResult<PersonalProfile>> {
   return postJson<PersonalProfile>("/api/role/delete", { role_id: roleId });
 }
+
+export type NewRolePayload = {
+  title_official: string;
+  company_name: string;
+  period_start: string;
+  period_end: string | null;
+  location: string | null;
+};
+
+export function createRole(payload: NewRolePayload): Promise<ApiResult<PersonalProfile>> {
+  return postJson<PersonalProfile>("/api/role/create", payload);
+}

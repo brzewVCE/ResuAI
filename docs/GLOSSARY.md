@@ -87,3 +87,7 @@ _Avoid_: tłumaczenie opcjonalne, pole na później
 **Kasowanie roli** (`role_in_use`):
 Usunięcie roli jest dwustronne: kasuje `role_private` z profilu i rolę z faktami z katalogu, więc agent przestaje ją widzieć. Rola wskazana przez zapisaną aplikację jest nieusuwalna — odpowiedź 409 `role_in_use` z listą aplikacji, bo rekord aplikacji jest niezmienny. `role_id` zostaje kluczem łączenia i nie pokazuje się w interfejsie; użytkownik rozpoznaje rolę po firmie, okresie i mieście.
 _Avoid_: usuwanie firmy, twarde kasowanie, cascade
+
+**Dodawanie roli**:
+Nowa firma powstaje w dwóch miejscach naraz: rola w katalogu (UUID v7 nadany przez serwer, szczebel ze słów w tytule oficjalnym) i `role_private` w profilu. Rola bez faktów jest widoczna dla agenta, ale nie da się jej użyć — walidacja wymaga minimum dwóch faktów na rolę, więc fakty dopisuje się w edytorze kwalifikacji.
+_Avoid_: dodawanie firmy tylko do profilu, ręczny identyfikator

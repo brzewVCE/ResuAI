@@ -1,5 +1,6 @@
 """Walidacja draftu: najpierw kształt, potem reguły domenowe. Odrzucenie nie zostawia śladu."""
 
+from core.catalog import level_for_title
 from core.errors import (
     EmptyExperienceError,
     InvalidLanguageError,
@@ -28,19 +29,6 @@ REGULATED_TITLE_LIST = (
     "pielęgniarka",
     "farmaceuta",
 )
-
-LEVEL_BY_TITLE_KEYWORD = {
-    "junior": 1,
-    "młodszy": 1,
-    "senior": 3,
-    "starszy": 3,
-    "lead": 4,
-    "kierownik": 4,
-    "manager": 4,
-    "head": 4,
-    "dyrektor": 5,
-}
-
 
 def validate_cv_draft(cv_draft: dict, catalog: dict) -> None:
     """Przepuszcza draft albo rzuca wyjątek domenowy. Nie naprawia i nie uzupełnia."""
@@ -130,11 +118,7 @@ def _validate_regulated_title(cv_draft: dict) -> None:
 
 
 def _claimed_level(title: str) -> int:
-    claimed_level = 0
-    for keyword, level in LEVEL_BY_TITLE_KEYWORD.items():
-        if keyword in title.lower():
-            claimed_level = max(claimed_level, level)
-    return claimed_level
+    return level_for_title(title)
 
 
 def _validate_seniority(cv_draft: dict, catalog: dict) -> None:

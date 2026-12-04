@@ -173,3 +173,19 @@ def delete_role_private(role_id: str) -> None:
     """Usuwa prywatną połowę roli: firmę, okres i miasto."""
     with closing(connect_personal()) as connection, connection:
         connection.execute("DELETE FROM role_private WHERE role_id = ?", (role_id,))
+
+
+def create_role_private(
+    role_id: str,
+    company_name: str,
+    period_start: str,
+    period_end: str | None,
+    location: str | None,
+) -> None:
+    """Prywatna połowa nowej roli. role_id przychodzi z katalogu, nigdy od użytkownika."""
+    with closing(connect_personal()) as connection, connection:
+        connection.execute(
+            "INSERT INTO role_private (role_id, company, period_start, period_end, location)"
+            " VALUES (?, ?, ?, ?, ?)",
+            (role_id, company_name, period_start, period_end, location),
+        )

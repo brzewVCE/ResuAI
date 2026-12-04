@@ -3,14 +3,28 @@ import { For, Show, createResource, createSignal } from "solid-js";
 import { createStore, produce } from "solid-js/store";
 
 import {
+  createRole,
   deleteRole,
   loadPersonalProfile,
   savePersonalProfile,
   uploadPhoto,
 } from "@/domain/personal/api/personal.api";
 import type { PersonalProfile } from "@/domain/personal/model/profile";
-import { actionRow, entry, form, group, label, langRow, langTag, problemBox, row } from "@/domain/personal/ui/profile.css";
+import {
+  actionRow,
+  entry,
+  form,
+  group,
+  label,
+  langRow,
+  langTag,
+  photoBox,
+  photoPreview,
+  problemBox,
+  row,
+} from "@/domain/personal/ui/profile.css";
 import { heading, note } from "@/app/shell.css";
+import { loadPreviewToken } from "@/shared/api/preview-token";
 import { Button } from "@/shared/ui/button/Button";
 import { Card } from "@/shared/ui/card/Card";
 import { Input } from "@/shared/ui/input/Input";
@@ -22,6 +36,22 @@ const EMPTY_PROFILE: PersonalProfile = {
   education_list: [],
   certification_list: [],
   role_private_list: [],
+};
+
+type NewRole = {
+  title_official: string;
+  company_name: string;
+  period_start: string;
+  period_end: string;
+  location: string;
+};
+
+const EMPTY_NEW_ROLE: NewRole = {
+  title_official: "",
+  company_name: "",
+  period_start: "",
+  period_end: "",
+  location: "",
 };
 
 const pairedTextProblem = (
@@ -71,7 +101,57 @@ export function ProfilePage(): JSX.Element {
   const [profile, setProfile] = createStore<PersonalProfile>(EMPTY_PROFILE);
   const [problemText, setProblemText] = createSignal("");
   const [savedText, setSavedText] = createSignal("");
+  const [photoNonce, setPhotoNonce] = createSignal(0);
+  const [previewToken] = createResource(loadPreviewToken);
+  const [newRole, setNewRole] = createStore<NewRole>(EMPTY_NEW_ROLE);
   let hydrated = false;
+
+  const photoSrc = () => {
+    const token = previewToken();
+    const picturePath = profile.profile_picture_path;
+    if (token?.ok !== true || !picturePath) {
+      return "";
+    }
+    return `/api/photo?t=${token.data.token}&n=${photoNonce()}`;
+  };
+
+  const uploadProfilePhoto = async (file: File) => {
+    setProblemText("");
+    setSavedText("");
+    const result = await uploadPhoto(file);
+    if (!result.ok) {
+      setProblemText(`${result.problem.detail} ${result.problem.errors}`.trim());
+      return;
+    }
+    setProfile("profile_picture_path", result.data.profile_picture_path);
+    setPhotoNonce(photoNonce() + 1);
+    setSavedText("Zdjęcie zapisane.");
+  };
+
+  const submitNewRole = async () => {
+    setProblemText("");
+    setSavedText("");
+    const result = await createRole({
+      title_official: newRole.title_official,
+      company_name: newRole.company_name,
+      period_start: newRole.period_start,
+      period_end: newRole.period_end.trim() === "" ? null : newRole.period_end,
+      location: newRole.location.trim() === "" ? null : newRole.location,
+    });
+    if (!result.ok) {
+      setProblemText(`${result.problem.detail} ${result.problem.errors}`.trim());
+      return;
+    }
+    const knownIdSet = new Set(profile.role_private_list.map((role) => role.role_id));
+    const addedList = result.data.role_private_list.filter((role) => !knownIdSet.has(role.role_id));
+    setProfile(
+      produce((draft) => {
+        draft.role_private_list.push(...addedList);
+      }),
+    );
+    setNewRole(EMPTY_NEW_ROLE);
+    setSavedText("Firma dodana. Fakty dla tej roli dopisz w edytorze kwalifikacji.");
+  };
 
   const currentProfile = () => {
     const result = loaded();
@@ -183,6 +263,25 @@ export function ProfilePage(): JSX.Element {
 
       <Show when={!loaded.loading} fallback={<p class={note}>Wczytywanie…</p>}>
         <div class={form}>
+          <div class={photoBox}>
+            <Show when={photoSrc()} fallback={<p class={note}>Brak zdjęcia.</p>}>
+              <img class={photoPreview} src={photoSrc()} alt="Zdjęcie profilowe" />
+            </Show>
+            <label class={label}>
+              Zdjęcie do CV (png, jpg, webp)
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                onChange={async (event) => {
+                  const file = event.currentTarget.files?.[0];
+                  if (file !== undefined) {
+                    await uploadProfilePhoto(file);
+                  }
+                }}
+              />
+            </label>
+          </div>
+
           <label class={label}>
             Imię i nazwisko
             <Input
@@ -393,6 +492,42 @@ export function ProfilePage(): JSX.Element {
                 </div>
               )}
             </For>
+
+            <div class={entry}>
+              <strong>Dodaj firmę</strong>
+              <div class={row}>
+                <Input
+                  value={newRole.title_official}
+                  placeholder="tytuł oficjalny (wymagane)"
+                  onInput={(event) => setNewRole("title_official", event.currentTarget.value)}
+                />
+                <Input
+                  value={newRole.company_name}
+                  placeholder="firma (wymagane)"
+                  onInput={(event) => setNewRole("company_name", event.currentTarget.value)}
+                />
+                <Input
+                  value={newRole.period_start}
+                  placeholder="od (wymagane)"
+                  onInput={(event) => setNewRole("period_start", event.currentTarget.value)}
+                />
+              </div>
+              <div class={row}>
+                <Input
+                  value={newRole.period_end}
+                  placeholder="do (puste = obecnie)"
+                  onInput={(event) => setNewRole("period_end", event.currentTarget.value)}
+                />
+                <Input
+                  value={newRole.location}
+                  placeholder="miasto"
+                  onInput={(event) => setNewRole("location", event.currentTarget.value)}
+                />
+                <Button intent="secondary" size="sm" onClick={submitNewRole}>
+                  Dodaj firmę
+                </Button>
+              </div>
+            </div>
           </section>
 
           <Show when={problemText()}>
@@ -404,18 +539,6 @@ export function ProfilePage(): JSX.Element {
 
           <div class={actionRow}>
             <Button onClick={save}>Zapisz profil</Button>
-            <input
-              type="file"
-              accept="image/png,image/jpeg,image/webp"
-              onChange={async (event) => {
-                const file = event.currentTarget.files?.[0];
-                if (file === undefined) {
-                  return;
-                }
-                const result = await uploadPhoto(file);
-                setSavedText(result.ok ? "Zdjęcie zapisane." : `${result.problem.detail} ${result.problem.errors}`);
-              }}
-            />
           </div>
         </div>
       </Show>

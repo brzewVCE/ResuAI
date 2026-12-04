@@ -2,8 +2,32 @@
 
 import json
 from contextlib import closing
+from datetime import UTC, datetime
 
 from core.db import connect_qualification
+from core.ids import new_id
+
+# Szczebel roli czytany z tytułu: tylko słowa kluczowe, żadnej interpretacji modelu.
+LEVEL_BY_TITLE_KEYWORD = {
+    "junior": 1,
+    "młodszy": 1,
+    "senior": 3,
+    "starszy": 3,
+    "lead": 4,
+    "kierownik": 4,
+    "manager": 4,
+    "head": 4,
+    "dyrektor": 5,
+}
+
+
+def level_for_title(title: str) -> int:
+    """Najwyższy szczebel zasugerowany przez słowa w tytule. 0, gdy tytuł nic nie mówi."""
+    level = 0
+    for keyword, keyword_level in LEVEL_BY_TITLE_KEYWORD.items():
+        if keyword in title.lower():
+            level = max(level, keyword_level)
+    return level
 
 
 def _text_list_to_list(json_text: str) -> list[str]:
@@ -75,3 +99,18 @@ def delete_role(role_id: str) -> None:
     with closing(connect_qualification()) as connection, connection:
         connection.execute("DELETE FROM qualifications WHERE role_id = ?", (role_id,))
         connection.execute("DELETE FROM roles WHERE role_id = ?", (role_id,))
+
+
+def create_role(title_official: str) -> str:
+    """Nowa rola z UUID v7. Szczebel z tytułu, nowa rola na końcu listy."""
+    role_id = new_id()
+    with closing(connect_qualification()) as connection, connection:
+        sort_order = connection.execute(
+            "SELECT COALESCE(MAX(sort_order), 0) + 1 FROM roles"
+        ).fetchone()[0]
+        connection.execute(
+            "INSERT INTO roles (role_id, title_official, seniority_level, sort_order, created_at)"
+            " VALUES (?, ?, ?, ?, ?)",
+            (role_id, title_official, level_for_title(title_official) or 1, sort_order, datetime.now(UTC).isoformat()),
+        )
+    return role_id

@@ -22,9 +22,14 @@ import core.preview as preview
 from core.errors import InvalidPayloadError, ResuaiError, RoleInUseError
 from core.merge import compose_application
 from core.application import application_id_list_using_role, find_application_for_console_list
-from core.catalog import delete_role
+from core.catalog import create_role, delete_role
 from core.db import connect_personal, init_schema, personal_home
-from core.personal import delete_role_private, load_personal_profile, save_personal_profile
+from core.personal import (
+    create_role_private,
+    delete_role_private,
+    load_personal_profile,
+    save_personal_profile,
+)
 from core.render import render_pdf
 
 app = Flask(__name__)
@@ -299,6 +304,26 @@ def api_personal_save():
     return jsonify(load_personal_profile())
 
 
+@app.route('/api/role/create', methods=['POST'])
+def api_role_create():
+    """Nowa firma: rola w katalogu (UUID, szczebel z tytułu) plus wiersz prywatny w profilu."""
+    payload = request.get_json(silent=True) or {}
+    for field_name in ("title_official", "company_name", "period_start"):
+        value = payload.get(field_name)
+        if not isinstance(value, str) or not value.strip():
+            raise InvalidPayloadError(field_name)
+
+    role_id = create_role(payload["title_official"].strip())
+    create_role_private(
+        role_id,
+        payload["company_name"].strip(),
+        payload["period_start"].strip(),
+        payload.get("period_end"),
+        payload.get("location"),
+    )
+    return jsonify(load_personal_profile())
+
+
 @app.route('/api/role/delete', methods=['POST'])
 def api_role_delete():
     """Kasuje rolę dwustronnie: firma z profilu, fakty z katalogu. Użyta w aplikacji — odmowa."""
@@ -348,6 +373,29 @@ def api_photo_upload():
         connection.execute("UPDATE profile SET profile_picture_path = ?", (stored_path,))
 
     return jsonify({"status": "ok", "profile_picture_path": stored_path})
+
+
+@app.route('/api/photo')
+def api_photo():
+    """Podgląd zdjęcia profilowego. Token ten sam co podglądu CV — plik leży w wolumenie profilu."""
+    if not preview.is_valid_preview_token(request.args.get('t', '')):
+        return jsonify({
+            "type": "about:blank",
+            "title": "Not Found",
+            "status": 404,
+            "detail": "Preview token is invalid",
+        }), 404
+
+    picture_path = load_personal_profile()["profile_picture_path"]
+    if not picture_path or not os.path.isfile(picture_path):
+        return jsonify({
+            "type": "about:blank",
+            "title": "Not Found",
+            "status": 404,
+            "detail": "Profile picture is missing",
+        }), 404
+
+    return send_file(picture_path)
 
 
 @app.route('/api/pdf/<application_id>', methods=['POST'])

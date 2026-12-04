@@ -64,3 +64,18 @@ export const problemBox = style({
   color: vars.color.semantic.danger.fg,
   fontSize: vars.font.size.sm,
 });
+
+export const photoBox = style({
+  display: "grid",
+  gap: space.sm,
+  gridTemplateColumns: "auto 1fr",
+  alignItems: "center",
+});
+
+export const photoPreview = style({
+  width: "6rem",
+  height: "6rem",
+  objectFit: "cover",
+  borderRadius: vars.radius.sm,
+  border: `1px solid ${vars.color.border.default}`,
+});
