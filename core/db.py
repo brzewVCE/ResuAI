@@ -80,8 +80,15 @@ CREATE TABLE IF NOT EXISTS cv_versions (
     cv_draft_json TEXT NOT NULL,
     merged_cv_json TEXT,
     pdf_path TEXT,
+    guidelines_hash TEXT,
     created_at TEXT NOT NULL,
     UNIQUE (application_id, revision)
+);
+
+CREATE TABLE IF NOT EXISTS writing_guidelines (
+    guidelines_kind TEXT PRIMARY KEY,
+    text TEXT NOT NULL,
+    updated_at TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS cv_events (
@@ -176,6 +183,7 @@ ADDITIVE_COLUMN_LIST = (
     ("education", "description_en", "TEXT"),
     ("education", "university_pl", "TEXT"),
     ("education", "university_en", "TEXT"),
+    ("cv_versions", "guidelines_hash", "TEXT"),
 )
 
 EDUCATION_REBUILD_SQL = """
@@ -205,12 +213,21 @@ ALTER TABLE education_upgraded RENAME TO education;
 
 def _ensure_additive_column(connection: sqlite3.Connection) -> None:
     """Dokłada brakujące kolumny do istniejącej bazy — jedyne dozwolone rozszerzenie schematu."""
-    column_name_set = {row[1] for row in connection.execute("PRAGMA table_info(education)")}
+    column_name_dict: dict[str, set[str]] = {}
+    for table_name in {table_name for table_name, _, _ in ADDITIVE_COLUMN_LIST}:
+        column_name_dict[table_name] = {
+            row[1] for row in connection.execute(f"PRAGMA table_info({table_name})")
+        }
 
     for table_name, column_name, column_type in ADDITIVE_COLUMN_LIST:
+        column_name_set = column_name_dict[table_name]
+        if not column_name_set:
+            continue
         if column_name not in column_name_set:
             connection.execute(f"ALTER TABLE {table_name} ADD COLUMN {column_name} {column_type}")
+            column_name_set.add(column_name)
 
+    column_name_set = column_name_dict["education"]
     if "degree" in column_name_set:
         connection.execute("UPDATE education SET degree_pl = degree WHERE degree_pl IS NULL")
 
@@ -223,6 +240,11 @@ def init_qualification_schema() -> None:
     """Schemat bazy kwalifikacyjnej. Proces MCP woła tylko to — nigdy nie dotyka personal.db."""
     with closing(connect_qualification()) as connection, connection:
         connection.executescript(SCHEMA_SQL)
+        _ensure_additive_column(connection)
+
+    from core.guidelines import seed_default_guidelines  # lokalnie: guidelines czyta tę bazę
+
+    seed_default_guidelines()
 
 
 def init_personal_schema() -> None:

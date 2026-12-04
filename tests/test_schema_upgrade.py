@@ -91,3 +91,43 @@ def test_qualification_schema_does_not_create_personal_database(tmp_path, monkey
 
     assert (tmp_path / "q" / "resuai.db").is_file()
     assert not (tmp_path / "p").exists()
+
+
+def test_qualification_database_gets_guidelines_schema(tmp_path, monkeypatch):
+    import sqlite3
+
+    from core.db import init_qualification_schema, qualification_home
+
+    monkeypatch.setenv("RESUAI_QUALIFICATION_HOME", str(tmp_path / "q"))
+    monkeypatch.setenv("RESUAI_PERSONAL_HOME", str(tmp_path / "p"))
+    qualification_home().mkdir(parents=True, exist_ok=True)
+
+    legacy_connection = sqlite3.connect(qualification_home() / "resuai.db")
+    legacy_connection.executescript(
+        """
+        CREATE TABLE cv_versions (
+            cv_version_id TEXT PRIMARY KEY,
+            application_id TEXT NOT NULL,
+            revision INTEGER NOT NULL,
+            cv_draft_json TEXT NOT NULL,
+            merged_cv_json TEXT,
+            pdf_path TEXT,
+            created_at TEXT NOT NULL,
+            UNIQUE (application_id, revision)
+        );
+        """
+    )
+    legacy_connection.commit()
+    legacy_connection.close()
+
+    init_qualification_schema()
+
+    connection = sqlite3.connect(qualification_home() / "resuai.db")
+    version_column_set = {row[1] for row in connection.execute("PRAGMA table_info(cv_versions)")}
+    guidelines_row = connection.execute(
+        "SELECT text FROM writing_guidelines WHERE guidelines_kind = 'style'"
+    ).fetchone()
+    connection.close()
+
+    assert "guidelines_hash" in version_column_set
+    assert guidelines_row is not None and guidelines_row[0]

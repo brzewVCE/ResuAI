@@ -180,3 +180,16 @@ class MissingTranslationError(ValidationError):
 
     def error_list(self) -> list[str]:
         return list(self.field_path_list)
+
+
+class MissingGuidelinesError(ValidationError):
+    """Brak tekstu wytycznych: agent pisałby bez reguł, więc dostaje twardy błąd."""
+
+    code = "missing_guidelines"
+
+    def __init__(self, guidelines_kind: str) -> None:
+        super().__init__(f"missing guidelines: {guidelines_kind}")
+        self.guidelines_kind = guidelines_kind
+
+    def error_list(self) -> list[str]:
+        return [self.guidelines_kind]

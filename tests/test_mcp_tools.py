@@ -1,13 +1,24 @@
 """Granica narzędzi MCP: koperta `status: ok | error`, kody i brak wyjątków przez stdio."""
 
+import pytest
+
+from core.db import init_schema
 from mcp_server import dispatch_tool_call
 
 
-def test_guidelines_tool_returns_ok_envelope():
+@pytest.fixture(autouse=True)
+def seeded_home(tmp_path):
+    return tmp_path
+
+
+def test_guidelines_tool_returns_ok_envelope(seeded_home):
+    init_schema()
     envelope = dispatch_tool_call("load_writing_guidelines", {"language": "pl"})
 
     assert envelope["status"] == "ok"
+    assert envelope["language"] == "pl"
     assert "## Bullet" in envelope["guidelines"]
+    assert envelope["guidelines_hash"]
 
 
 def test_unsupported_language_returns_error_envelope_not_exception():

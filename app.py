@@ -21,6 +21,7 @@ from core.catalog import (
 )
 from core.db import connect_personal, init_schema, personal_home
 from core.errors import InvalidPayloadError, ResuaiError, RoleInUseError
+from core.guidelines import load_guidelines_for_console, save_writing_guidelines
 from core.merge import compose_application
 from core.personal import (
     create_role_private,
@@ -103,6 +104,18 @@ def api_personal():
 def api_personal_save():
     save_personal_profile(request.get_json(silent=True) or {})
     return jsonify(load_personal_profile())
+
+
+@app.route('/api/guidelines')
+def api_guidelines():
+    return jsonify(load_guidelines_for_console())
+
+
+@app.route('/api/guidelines/save', methods=['POST'])
+def api_guidelines_save():
+    payload = request.get_json(silent=True) or {}
+    save_writing_guidelines(payload.get("style_text", ""), payload.get("context_text", ""))
+    return jsonify(load_guidelines_for_console())
 
 
 @app.route('/api/qualification')

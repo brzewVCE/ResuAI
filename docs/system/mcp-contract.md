@@ -36,6 +36,7 @@ Każde narzędzie zwraca `status: "ok"` albo `status: "error"`. Błąd nie rzuca
 | `regulated_title` | `title_presented` to tytuł zastrzeżony ustawowo | nazwa tytułu |
 | `seniority_mismatch` | tytuł deklaruje szczebel wyższy niż maksymalny `level` użytych faktów | wymagany i użyty poziom |
 | `missing_translation` | CV w języku, w którym brakuje tłumaczenia pokazanego faktu, projektu albo pola z `personal.db` | lista ścieżek pól |
+| `missing_guidelines` | styl wytycznych jest pusty, więc agent pisałby bez reguł | `style` |
 | `invalid_payload` | brak wymaganego pola draftu albo zły typ | ścieżka pola |
 | `role_in_use` | usunięcie roli wskazanej przez zapisaną aplikację | `role_id` + ID aplikacji |
 | `qualification_in_use` | usunięcie faktu, umiejętności lub projektu wskazanego przez zapisaną aplikację | brakujące ID + ID aplikacji |
@@ -93,7 +94,9 @@ Nie ma: firmy, okresu, lokalizacji, edukacji, certyfikatów, kontaktu, zdjęcia,
 
 ## `load_writing_guidelines(language)`
 
-Wejście: `language` (`pl` | `en`). Wyjście: `{"status":"ok","guidelines":"..."}` — treść z `core/writing_guidelines/{pl,en}.md`, przeniesiona ze starych `static/prompts/`.
+Wejście: `language` (`pl` | `en`). Wyjście: `{"status":"ok","language":"pl","guidelines":"...","context":"...","guidelines_hash":"..."}` — teksty z tabeli `writing_guidelines` w `resuai.db`, wpisywane w konsoli.
+
+Jeden tekst stylu dla obu języków: język CV wynika z draftu, nie z wytycznych. `context` to opcjonalne notatki użytkownika — kontekst doboru faktów, nie źródło treści. Pusty styl kończy się błędem `missing_guidelines`; `guidelines_hash` jest zapisywany przy każdej rewizji CV, więc rekord wie, według jakich reguł powstał.
 
 ## `create_application(cv_draft)`
 

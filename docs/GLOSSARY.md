@@ -29,8 +29,8 @@ Opisany projekt z technologiami i tagami. Treść niezmienna, agent wybiera i uk
 _Avoid_: portfolio, realizacja
 
 **Wytyczne stylu** (`writing_guidelines`):
-Reguły pisania bulletów, przeniesione ze starych promptów. Agent czyta je przed układaniem CV.
-_Avoid_: prompt, instrukcja
+Tekst czytany przez agenta przed układaniem CV, wpisywany w konsoli i trzymany w `resuai.db`. Jeden dla obu języków: język wynika z draftu. Składa się z `style` (reguły, wymagane — ich brak to błąd `missing_guidelines`) i `context` (notatki użytkownika, opcjonalne; kontekst doboru faktów, nie źródło treści). Hash obu tekstów trafia do `cv_versions`, więc rewizja wie, według jakich reguł powstała.
+_Avoid_: prompt, instrukcja, plik z regułami
 
 ## Oferta i aplikacja
 

@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 
 from core.db import connect_personal, connect_qualification
 from core.errors import ApplicationNotFoundError
+from core.guidelines import guidelines_hash_or_empty
 from core.ids import new_id
 
 EVENT_TYPE_LIST = (
@@ -44,9 +45,10 @@ def create_application_record(cv_draft: dict) -> dict:
             (application_id, posting_id, cv_draft["language"], created_at, cv_version_id),
         )
         connection.execute(
-            "INSERT INTO cv_versions (cv_version_id, application_id, revision, cv_draft_json, created_at)"
-            " VALUES (?, ?, ?, ?, ?)",
-            (cv_version_id, application_id, 1, draft_json, created_at),
+            "INSERT INTO cv_versions"
+            " (cv_version_id, application_id, revision, cv_draft_json, guidelines_hash, created_at)"
+            " VALUES (?, ?, ?, ?, ?, ?)",
+            (cv_version_id, application_id, 1, draft_json, guidelines_hash_or_empty(), created_at),
         )
         connection.execute(
             "INSERT INTO cv_events (event_id, aggregate_id, type, body_json, created_at)"
@@ -187,13 +189,15 @@ def create_cv_revision(application_id: str) -> dict:
 
     with closing(connect_qualification()) as connection, connection:
         connection.execute(
-            "INSERT INTO cv_versions (cv_version_id, application_id, revision, cv_draft_json, created_at)"
-            " VALUES (?, ?, ?, ?, ?)",
+            "INSERT INTO cv_versions"
+            " (cv_version_id, application_id, revision, cv_draft_json, guidelines_hash, created_at)"
+            " VALUES (?, ?, ?, ?, ?, ?)",
             (
                 cv_version_id,
                 application_id,
                 next_revision,
                 json.dumps(record["cv_draft"], ensure_ascii=False, sort_keys=True),
+                guidelines_hash_or_empty(),
                 created_at,
             ),
         )

@@ -11,7 +11,7 @@ Kod grupujemy po domenie biznesowej, nie po typie technicznym. Domeny ResuAI:
 
 ```txt
 frontend/src/domain/personal/        # profil osobowy: dane, kontakt, edukacja, certyfikaty, firmy, zdjęcie
-frontend/src/domain/qualification/   # role, fakty, umiejętności, projekty, tłumaczenia
+frontend/src/domain/qualification/   # role, fakty, umiejętności, projekty, tłumaczenia, wytyczne stylu
 frontend/src/domain/application/     # lista aplikacji, odczyt z diffem, rewizje, dokument CV
 ```
 

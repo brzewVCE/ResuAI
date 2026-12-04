@@ -93,7 +93,7 @@ Nazwy narzędzi MCP są kontraktem zewnętrznym, ale projektujemy je tutaj, wię
 | Narzędzie | Dlaczego taki czasownik |
 |---|---|
 | `load_qualification_catalog` | czyta bazę, więc `load`, nie `get` |
-| `load_writing_guidelines` | czyta plik z dysku |
+| `load_writing_guidelines` | czyta tekst wytycznych z bazy |
 | `create_application` | tworzy nowy rekord aplikacji i pierwszą rewizję |
 | `create_cv_revision` | nowa rewizja istniejącej aplikacji |
 | `find_application_list` | lista może być pusta, więc `find`, nie `load` |

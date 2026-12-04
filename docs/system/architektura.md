@@ -44,7 +44,7 @@ Proces MCP nie ma zamontowanego wolumenu `resuai-personal` i nie importuje modu�
 
 ```text
 1. Użytkownik podaje agentowi URL oferty. Agent otwiera ją sam — ResuAI nie pobiera treści.
-2. Agent: load_writing_guidelines(language) + load_qualification_catalog()
+2. Agent: load_writing_guidelines(language) + load_qualification_catalog() — oba czytają `resuai.db`
 3. Agent układa CV: wybiera fakty, kolejność, projekty, grupy umiejętności, proponuje tytuły prezentowane.
 4. Agent: create_application(cv_draft)
 5. core/validate.py odrzuca albo przepuszcza cały draft.

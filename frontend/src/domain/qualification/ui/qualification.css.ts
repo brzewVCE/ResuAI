@@ -50,3 +50,23 @@ export const problemBox = style({
   color: vars.color.semantic.danger.fg,
   fontSize: vars.font.size.sm,
 });
+
+export const textArea = style({
+  width: "100%",
+  minHeight: "10rem",
+  padding: space.sm,
+  fontFamily: vars.font.family.body,
+  fontSize: vars.font.size.sm,
+  color: vars.color.text.primary,
+  background: vars.color.bg.surface,
+  border: `1px solid ${vars.color.border.default}`,
+  borderRadius: vars.radius.sm,
+  resize: "vertical",
+});
+
+export const fieldLabel = style({
+  display: "grid",
+  gap: "0.25rem",
+  fontSize: vars.font.size.sm,
+  color: vars.color.text.secondary,
+});

@@ -18,7 +18,7 @@ ResuAI to lokalne narzędzie jednego użytkownika, uruchamiane w Dockerze: `app.
 | `core/merge.py` | jedyny moduł, który scala `role_id` z `personal.db` | renderu, HTTP |
 | `core/render.py` | HTML → PDF (Playwright) | zapisów do bazy |
 | `core/validate.py` | walidacja draftu, kody błędów | SQL, renderu |
-| `core/guidelines.py` | `load_writing_guidelines`, pliki `{pl,en}.md` | SQL |
+| `core/guidelines.py` | `load_writing_guidelines`, `save_writing_guidelines`, tabela `writing_guidelines` | SQL w tym module |
 | `core/ids.py` | UUID v7 | inne |
 
 - R1.1 — `core/*` nie importuje `flask` ani `mcp`: `grep -rn "flask\|mcp" core/` zwraca pusto.
