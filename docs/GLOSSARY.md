@@ -29,8 +29,8 @@ Opisany projekt z technologiami i tagami. Treść niezmienna, agent wybiera i uk
 _Avoid_: portfolio, realizacja
 
 **Wytyczne stylu** (`writing_guidelines`):
-Tekst czytany przez agenta przed układaniem CV, wpisywany w konsoli i trzymany w `resuai.db`. Jeden dla obu języków: język wynika z draftu. Składa się z `style` (reguły, wymagane — ich brak to błąd `missing_guidelines`) i `context` (notatki użytkownika, opcjonalne; kontekst doboru faktów, nie źródło treści). Hash obu tekstów trafia do `cv_versions`, więc rewizja wie, według jakich reguł powstała.
-_Avoid_: prompt, instrukcja, plik z regułami
+Jeden tekst wpisywany w konsoli jako zwykłe pole, trzymany w `resuai.db`. Agent czyta go przed układaniem CV: opisuje styl i kontekst, nie jest źródłem faktów. Wspólny dla `pl` i `en`, bo język CV wynika z draftu. Pusty tekst to błąd `missing_guidelines`; hash tekstu trafia do `cv_versions`, więc rewizja wie, według jakich reguł powstała.
+_Avoid_: prompt, instrukcja, plik z regułami, styl i kontekst jako dwa pola
 
 ## Oferta i aplikacja
 

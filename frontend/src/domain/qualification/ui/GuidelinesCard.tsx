@@ -10,8 +10,7 @@ import { Button } from "@/shared/ui/button/Button";
 import { Card } from "@/shared/ui/card/Card";
 
 const EMPTY_GUIDELINES: Guidelines = {
-  style_text: "",
-  context_text: "",
+  text: "",
   updated_at: null,
 };
 
@@ -40,34 +39,26 @@ export function GuidelinesCard(): JSX.Element {
       return;
     }
     setGuidelines(result.data);
-    setSavedText("Wytyczne zapisane. Agent czyta je przy następnym CV.");
+    setSavedText("Zapisane. Agent czyta ten tekst przy następnym CV.");
   };
 
   return (
     <Card>
       <h1 class={heading}>Wytyczne stylu</h1>
       <p class={note}>
-        Tekst czytany przez agenta przed układaniem CV. Jeden dla obu języków — język wynika z draftu.
-        Styl jest wymagany; notatki są opcjonalnym kontekstem, z którego agent nie może czerpać treści.
+        Jeden tekst dla obu języków — język CV wynika z draftu. Agent czyta to przed układaniem CV;
+        treść bierze z faktów, nie z tego pola.
       </p>
 
       <Show when={!loaded.loading} fallback={<p class={note}>Wczytywanie…</p>}>
         <div class={form}>
           <section class={group}>
             <label class={fieldLabel}>
-              Reguły stylu (wymagane)
+              Wklej tu swoje informacje: jak pisać CV, co podkreślać, czego unikać
               <textarea
                 class={textArea}
-                value={currentGuidelines().style_text}
-                onInput={(event) => setGuidelines("style_text", event.currentTarget.value)}
-              />
-            </label>
-            <label class={fieldLabel}>
-              Notatki i kontekst (opcjonalne)
-              <textarea
-                class={textArea}
-                value={currentGuidelines().context_text}
-                onInput={(event) => setGuidelines("context_text", event.currentTarget.value)}
+                value={currentGuidelines().text}
+                onInput={(event) => setGuidelines("text", event.currentTarget.value)}
               />
             </label>
             <p class={note}>Ostatnia zmiana: {currentGuidelines().updated_at ?? "brak"}</p>

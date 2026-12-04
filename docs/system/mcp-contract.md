@@ -94,9 +94,9 @@ Nie ma: firmy, okresu, lokalizacji, edukacji, certyfikatów, kontaktu, zdjęcia,
 
 ## `load_writing_guidelines(language)`
 
-Wejście: `language` (`pl` | `en`). Wyjście: `{"status":"ok","language":"pl","guidelines":"...","context":"...","guidelines_hash":"..."}` — teksty z tabeli `writing_guidelines` w `resuai.db`, wpisywane w konsoli.
+Wejście: `language` (`pl` | `en`). Wyjście: `{"status":"ok","language":"pl","guidelines":"...","guidelines_hash":"..."}` — tekst z tabeli `writing_guidelines` w `resuai.db`, wpisywany w konsoli jako jedno pole.
 
-Jeden tekst stylu dla obu języków: język CV wynika z draftu, nie z wytycznych. `context` to opcjonalne notatki użytkownika — kontekst doboru faktów, nie źródło treści. Pusty styl kończy się błędem `missing_guidelines`; `guidelines_hash` jest zapisywany przy każdej rewizji CV, więc rekord wie, według jakich reguł powstał.
+Jeden tekst dla obu języków: język CV wynika z draftu, nie z wytycznych. Pusty tekst kończy się błędem `missing_guidelines`; `guidelines_hash` trafia do `cv_versions` przy każdej rewizji, więc rekord wie, według jakich reguł powstał.
 
 ## `create_application(cv_draft)`
 

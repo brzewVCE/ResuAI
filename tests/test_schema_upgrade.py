@@ -125,7 +125,7 @@ def test_qualification_database_gets_guidelines_schema(tmp_path, monkeypatch):
     connection = sqlite3.connect(qualification_home() / "resuai.db")
     version_column_set = {row[1] for row in connection.execute("PRAGMA table_info(cv_versions)")}
     guidelines_row = connection.execute(
-        "SELECT text FROM writing_guidelines WHERE guidelines_kind = 'style'"
+        "SELECT text FROM writing_guidelines WHERE guidelines_kind = 'text'"
     ).fetchone()
     connection.close()
 

@@ -17,7 +17,7 @@ def test_guidelines_tool_returns_ok_envelope(seeded_home):
 
     assert envelope["status"] == "ok"
     assert envelope["language"] == "pl"
-    assert "## Bullet" in envelope["guidelines"]
+    assert "Wklej tu swoje informacje" in envelope["guidelines"]
     assert envelope["guidelines_hash"]
 
 

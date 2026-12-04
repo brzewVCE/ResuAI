@@ -114,7 +114,7 @@ def api_guidelines():
 @app.route('/api/guidelines/save', methods=['POST'])
 def api_guidelines_save():
     payload = request.get_json(silent=True) or {}
-    save_writing_guidelines(payload.get("style_text", ""), payload.get("context_text", ""))
+    save_writing_guidelines(payload.get("text", ""))
     return jsonify(load_guidelines_for_console())
 
 

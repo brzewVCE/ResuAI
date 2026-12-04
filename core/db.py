@@ -242,9 +242,9 @@ def init_qualification_schema() -> None:
         connection.executescript(SCHEMA_SQL)
         _ensure_additive_column(connection)
 
-    from core.guidelines import seed_default_guidelines  # lokalnie: guidelines czyta tę bazę
+    from core.guidelines import ensure_guidelines  # lokalnie: guidelines czyta tę bazę
 
-    seed_default_guidelines()
+    ensure_guidelines()
 
 
 def init_personal_schema() -> None:

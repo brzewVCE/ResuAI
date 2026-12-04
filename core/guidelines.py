@@ -1,6 +1,6 @@
-"""Wytyczne stylu i notatki kontekstowe: tekst, który agent czyta przed układaniem CV.
+"""Wytyczne stylu: jeden tekst, który agent czyta przed układaniem CV.
 
-Jedno źródło prawdy: tabela `writing_guidelines` w `resuai.db`. Tekst jest wspólny dla `pl` i `en` —
+Trzymany w `resuai.db`, wpisywany w konsoli jako zwykłe pole tekstowe. Jeden dla `pl` i `en` —
 język CV wynika z draftu, nie z wytycznych.
 """
 
@@ -12,39 +12,21 @@ from core.db import connect_qualification
 from core.errors import InvalidLanguageError, MissingGuidelinesError
 
 LANGUAGE_LIST = ("pl", "en")
-STYLE_KIND = "style"
-CONTEXT_KIND = "context"
+TEXT_KIND = "text"
+LEGACY_KIND_LIST = ("style", "context")
 
-DEFAULT_STYLE_TEXT = """# Wytyczne stylu CV
+DEFAULT_TEXT = """Wklej tu swoje informacje: jak chcesz pisać CV, co podkreślać, czego unikać.
 
-Te reguły czytasz przed układaniem CV. Opisują styl, nie treść: treść bierze się wyłącznie z faktów
-zwróconych przez `load_qualification_catalog()` i z oferty, którą otworzyłeś sam. Piszesz w języku
-z draftu — reguły są wspólne dla `pl` i `en`.
+Agent czyta ten tekst przed układaniem CV. Treść bierze wyłącznie z faktów zwróconych przez
+`load_qualification_catalog()` i z oferty, którą otworzył sam — ten tekst opisuje styl i kontekst,
+nie jest źródłem nowych faktów.
 
-## Bullet
-
-- Każdy punkt zaczyna się od czasownika w czasie przeszłym.
-- Punkt mówi o osiągnięciu, nie o obowiązku.
-- Liczby podajesz tylko wtedy, gdy są w treści faktu. Nie zaokrąglasz, nie uśredniasz, nie wymyślasz.
+- Każdy punkt zaczyna się od czasownika w czasie przeszłym i mówi o osiągnięciu.
+- Liczby tylko z treści faktu: nie zaokrąglasz, nie uśredniasz, nie wymyślasz.
 - Jeden punkt to jedno zdanie, najwyżej dwie linie.
-- Dobór i kolejność faktów dopasowujesz do oferty. Nie przepisujesz wymagań z ogłoszenia.
 - 2–6 punktów na rolę, zgodnie z limitem z `docs/system/mcp-contract.md`.
-
-## Tytuł prezentowany
-
-- Tytuł musi wynikać z faktów tej roli; nie podnosisz szczebla.
-- Nie używasz tytułów regulowanych ustawowo.
-- Tytuł odmieniasz tylko wtedy, gdy oferta używa innego słownictwa na to samo.
-
-## Umiejętności
-
-- Kategorie nazywasz rzeczowo, najwyżej pięć.
-- W kategorii umieszczasz wyłącznie umiejętności z katalogu.
-
-## Język
-
-- Piszesz w języku wskazanym w drafcie: `pl` albo `en`.
-- Nie mieszasz języków w jednym dokumencie: CV w `en` nie zawiera polskich fragmentów.
+- Tytuł prezentowany wynika z faktów roli; żadnych tytułów regulowanych ustawowo.
+- Piszesz w języku z draftu: `pl` albo `en`, bez mieszania języków w jednym dokumencie.
 """
 
 
@@ -60,79 +42,70 @@ def _text_by_kind_dict() -> dict[str, str]:
         }
 
 
-def guidelines_hash_text(style_text: str, context_text: str) -> str:
+def guidelines_hash_text(text: str) -> str:
     """Odcisk treści wytycznych: rewizja CV wie, według jakich reguł powstała."""
-    return hashlib.sha256(f"{style_text}\n---\n{context_text}".encode("utf-8")).hexdigest()
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
 def guidelines_hash_or_empty() -> str:
-    text_by_kind_dict = _text_by_kind_dict()
-    style_text = text_by_kind_dict.get(STYLE_KIND, "")
-    if not style_text:
-        return ""
-    return guidelines_hash_text(style_text, text_by_kind_dict.get(CONTEXT_KIND, ""))
+    text = _text_by_kind_dict().get(TEXT_KIND, "")
+    return guidelines_hash_text(text) if text.strip() else ""
 
 
-def seed_default_guidelines() -> None:
+def ensure_guidelines() -> None:
     """Pustą tabelę wypełnia tekstem startowym. Istniejącej treści nigdy nie nadpisuje."""
     with closing(connect_qualification()) as connection, connection:
-        for kind, text in ((STYLE_KIND, DEFAULT_STYLE_TEXT), (CONTEXT_KIND, "")):
-            connection.execute(
-                "INSERT OR IGNORE INTO writing_guidelines (guidelines_kind, text, updated_at)"
-                " VALUES (?, ?, ?)",
-                (kind, text, _now()),
-            )
+        text_by_kind_dict = {
+            row["guidelines_kind"]: row["text"]
+            for row in connection.execute("SELECT guidelines_kind, text FROM writing_guidelines")
+        }
+        if text_by_kind_dict.get(TEXT_KIND, "").strip():
+            return
+
+        legacy_text = "\n\n".join(
+            text_by_kind_dict[kind].strip() for kind in LEGACY_KIND_LIST if text_by_kind_dict.get(kind, "").strip()
+        )
+        connection.execute(
+            "INSERT INTO writing_guidelines (guidelines_kind, text, updated_at) VALUES (?, ?, ?)"
+            " ON CONFLICT (guidelines_kind) DO UPDATE SET text = excluded.text, updated_at = excluded.updated_at",
+            (TEXT_KIND, legacy_text or DEFAULT_TEXT, _now()),
+        )
 
 
 def load_writing_guidelines(language: str) -> dict:
-    """Styl i notatki dla agenta. Brak stylu to twardy błąd, nie cicha wolność."""
+    """Tekst wytycznych dla agenta. Pusty tekst to twardy błąd, nie cicha wolność."""
     if language not in LANGUAGE_LIST:
         raise InvalidLanguageError(language)
 
-    text_by_kind_dict = _text_by_kind_dict()
-    style_text = text_by_kind_dict.get(STYLE_KIND, "")
-    if not style_text.strip():
-        raise MissingGuidelinesError(STYLE_KIND)
+    text = _text_by_kind_dict().get(TEXT_KIND, "")
+    if not text.strip():
+        raise MissingGuidelinesError(TEXT_KIND)
 
-    context_text = text_by_kind_dict.get(CONTEXT_KIND, "")
-    return {
-        "guidelines": style_text,
-        "context": context_text,
-        "guidelines_hash": guidelines_hash_text(style_text, context_text),
-    }
+    return {"guidelines": text, "guidelines_hash": guidelines_hash_text(text)}
 
 
 def load_guidelines_for_console() -> dict:
     """To samo, co czyta agent, plus znacznik ostatniej zmiany dla edytora."""
     with closing(connect_qualification()) as connection:
         row = connection.execute(
-            "SELECT MAX(updated_at) FROM writing_guidelines"
+            "SELECT text, updated_at FROM writing_guidelines WHERE guidelines_kind = ?", (TEXT_KIND,)
         ).fetchone()
-        text_by_kind_dict = {
-            row_item["guidelines_kind"]: row_item["text"]
-            for row_item in connection.execute("SELECT guidelines_kind, text FROM writing_guidelines")
-        }
 
     return {
-        "style_text": text_by_kind_dict.get(STYLE_KIND, ""),
-        "context_text": text_by_kind_dict.get(CONTEXT_KIND, ""),
-        "updated_at": row[0],
+        "text": row["text"] if row else "",
+        "updated_at": row["updated_at"] if row else None,
     }
 
 
-def save_writing_guidelines(style_text: str, context_text: str) -> None:
-    """Zapisuje oba teksty w jednej transakcji. Pusty styl zostawia agenta bez reguł — walidujemy."""
-    if not isinstance(style_text, str) or not style_text.strip():
-        raise MissingGuidelinesError(STYLE_KIND)
-    if not isinstance(context_text, str):
-        raise MissingGuidelinesError(CONTEXT_KIND)
+def save_writing_guidelines(text) -> None:
+    """Zapisuje tekst. Pusty zostawia agenta bez reguł, więc jest błędem."""
+    if not isinstance(text, str) or not text.strip():
+        raise MissingGuidelinesError(TEXT_KIND)
 
-    updated_at = _now()
     with closing(connect_qualification()) as connection, connection:
-        for kind, text in ((STYLE_KIND, style_text), (CONTEXT_KIND, context_text)):
-            connection.execute(
-                "INSERT INTO writing_guidelines (guidelines_kind, text, updated_at) VALUES (?, ?, ?)"
-                " ON CONFLICT (guidelines_kind) DO UPDATE SET text = excluded.text,"
-                " updated_at = excluded.updated_at",
-                (kind, text, updated_at),
-            )
+        connection.execute(
+            "INSERT INTO writing_guidelines (guidelines_kind, text, updated_at) VALUES (?, ?, ?)"
+            " ON CONFLICT (guidelines_kind) DO UPDATE SET text = excluded.text,"
+            " updated_at = excluded.updated_at",
+            (TEXT_KIND, text, _now()),
+        )

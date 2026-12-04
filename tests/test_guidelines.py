@@ -6,7 +6,7 @@ from core.application import create_application_record, create_cv_revision
 from core.db import connect_qualification, init_schema
 from core.errors import InvalidLanguageError, MissingGuidelinesError
 from core.guidelines import (
-    DEFAULT_STYLE_TEXT,
+    DEFAULT_TEXT,
     guidelines_hash_text,
     load_guidelines_for_console,
     load_writing_guidelines,
@@ -29,20 +29,14 @@ def _draft() -> dict:
     }
 
 
-def test_default_style_is_seeded_and_shared_by_both_languages():
+def test_default_text_is_seeded_and_shared_by_both_languages():
     init_schema()
 
     polish = load_writing_guidelines("pl")
     english = load_writing_guidelines("en")
 
-    assert polish["guidelines"] == english["guidelines"] == DEFAULT_STYLE_TEXT
-    assert "## Bullet" in polish["guidelines"]
-
-
-def test_context_is_optional_and_empty_by_default():
-    init_schema()
-
-    assert load_writing_guidelines("pl")["context"] == ""
+    assert polish["guidelines"] == english["guidelines"] == DEFAULT_TEXT
+    assert "Wklej tu swoje informacje" in polish["guidelines"]
 
 
 def test_unsupported_language_raises_domain_error():
@@ -55,45 +49,45 @@ def test_unsupported_language_raises_domain_error():
     assert raised.value.language == "de"
 
 
-def test_empty_style_is_a_hard_error():
+def test_empty_text_is_a_hard_error():
     init_schema()
     with connect_qualification() as connection, connection:
-        connection.execute("UPDATE writing_guidelines SET text = '   ' WHERE guidelines_kind = 'style'")
+        connection.execute("UPDATE writing_guidelines SET text = '   ' WHERE guidelines_kind = 'text'")
 
     with pytest.raises(MissingGuidelinesError) as raised:
         load_writing_guidelines("pl")
 
     assert raised.value.code == "missing_guidelines"
-    assert raised.value.error_list() == ["style"]
+    assert raised.value.error_list() == ["text"]
 
 
-def test_tool_returns_style_context_and_hash():
+def test_tool_returns_text_and_hash():
     init_schema()
 
     envelope = dispatch_tool_call("load_writing_guidelines", {"language": "en"})
 
     assert envelope["status"] == "ok"
     assert envelope["language"] == "en"
-    assert envelope["guidelines_hash"] == guidelines_hash_text(DEFAULT_STYLE_TEXT, "")
+    assert envelope["guidelines"] == DEFAULT_TEXT
+    assert envelope["guidelines_hash"] == guidelines_hash_text(DEFAULT_TEXT)
 
 
 def test_console_roundtrip_changes_hash():
     init_schema()
     before = load_writing_guidelines("pl")["guidelines_hash"]
 
-    save_writing_guidelines("Moje notatki o stylu.", "Kontekst: backend w fintechu.")
+    save_writing_guidelines("Moje notatki: backend w fintechu, liczby, bez żargonu.")
     after = load_guidelines_for_console()
 
-    assert after["style_text"] == "Moje notatki o stylu."
-    assert after["context_text"] == "Kontekst: backend w fintechu."
+    assert after["text"] == "Moje notatki: backend w fintechu, liczby, bez żargonu."
     assert load_writing_guidelines("pl")["guidelines_hash"] != before
 
 
-def test_saving_empty_style_is_refused():
+def test_saving_empty_text_is_refused():
     init_schema()
 
     with pytest.raises(MissingGuidelinesError):
-        save_writing_guidelines("  ", "")
+        save_writing_guidelines("  ")
 
 
 def test_application_and_revision_store_the_guidelines_hash():
