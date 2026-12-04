@@ -7,7 +7,7 @@ import pytest
 import app as console_module
 from core.db import init_schema
 from core.preview import preview_token
-from fixtures.seed import seed_personal_profile, seed_qualification_catalog
+from fixtures.seed import seed_personal_profile, seed_qualification_note
 
 PNG_BYTES = b"\x89PNG\r\n\x1a\n" + b"fake-body"
 
@@ -17,7 +17,7 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setenv("RESUAI_QUALIFICATION_HOME", str(tmp_path / "qualifications"))
     monkeypatch.setenv("RESUAI_PERSONAL_HOME", str(tmp_path / "personal"))
     init_schema()
-    seed_qualification_catalog("bruce_wayne")
+    seed_qualification_note("bruce_wayne")
     seed_personal_profile("bruce_wayne")
     console_module.app.config.update(TESTING=True)
     return console_module.app.test_client()

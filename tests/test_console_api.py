@@ -1,4 +1,4 @@
-"""HTTP konsoli: profil osobowy, lista aplikacji, health, zdjęcie."""
+"""HTTP konsoli: profil osobowy, notatka, lista aplikacji, health, podgląd i PDF."""
 
 import io
 
@@ -6,25 +6,9 @@ import pytest
 
 import app as console_module
 from core.db import init_schema
-from fixtures.seed import seed_personal_profile, seed_qualification_catalog
+from fixtures.seed import seed_personal_profile, seed_qualification_note
 from mcp_server import dispatch_tool_call
-
-
-def _draft() -> dict:
-    return {
-        "posting_url": "https://justjoin.it/offers/backend-acme",
-        "language": "pl",
-        "posting_summary": "Backend do płatności.",
-        "experience": [
-            {
-                "role_id": "r_001",
-                "title_presented": "Backend Developer",
-                "qualification_id_list": ["q_001", "q_002"],
-            }
-        ],
-        "skill_category_list": [{"category_name": "Backend", "skill_id_list": ["s_001"]}],
-        "project_id_list": ["p_001"],
-    }
+from tests.support import valid_draft
 
 
 @pytest.fixture
@@ -32,7 +16,7 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setenv("RESUAI_QUALIFICATION_HOME", str(tmp_path / "qualifications"))
     monkeypatch.setenv("RESUAI_PERSONAL_HOME", str(tmp_path / "personal"))
     init_schema()
-    seed_qualification_catalog("bruce_wayne")
+    seed_qualification_note("bruce_wayne")
     seed_personal_profile("bruce_wayne")
     console_module.app.config.update(TESTING=True)
     return console_module.app.test_client()
@@ -50,7 +34,7 @@ def test_personal_endpoint_returns_profile(client):
 
     assert payload["full_name"] == "Bruce Wayne"
     assert payload["contact_item_list"][0]["value"] == "bruce@wayne.example"
-    assert payload["role_private_list"][0]["company_name"] == "Wayne Enterprises"
+    assert "role_private_list" not in payload
 
 
 def test_personal_save_updates_profile(client):
@@ -63,56 +47,52 @@ def test_personal_save_updates_profile(client):
     assert client.get("/api/personal").get_json()["full_name"] == "Bruce Thomas Wayne"
 
 
-def test_personal_save_rejects_profile_without_contact(client):
-    payload = client.get("/api/personal").get_json()
-    payload["contact_item_list"] = []
+def test_note_endpoint_returns_seeded_note(client):
+    body = client.get("/api/note").get_json()
 
-    response = client.post("/api/personal/save", json=payload)
+    assert "Wayne Enterprises" in body["text"]
+    assert body["updated_at"]
+
+
+def test_note_save_is_visible_to_the_agent(client):
+    response = client.post("/api/note/save", json={"text": "Nowe notatki o doświadczeniu."})
+
+    assert response.status_code == 200
+    assert dispatch_tool_call("load_qualification_note", {})["note"] == "Nowe notatki o doświadczeniu."
+
+
+def test_empty_note_is_rejected_with_problem_json(client):
+    response = client.post("/api/note/save", json={"text": "   "})
 
     assert response.status_code == 400
-    assert response.content_type == "application/problem+json"
-    assert "contact_item_list" in response.get_json()["errors"]
+    assert response.content_type.startswith("application/problem+json")
+    assert response.get_json()["errors"] == "note"
 
 
-def test_application_list_carries_company_name(client):
-    dispatch_tool_call("create_application", _draft())
+def test_application_list_carries_company_from_the_draft(client):
+    dispatch_tool_call("create_application", valid_draft())
 
-    payload = client.get("/api/application").get_json()
+    entry = client.get("/api/application").get_json()["application_list"][0]
 
-    assert payload["application_list"][0]["company_name"] == "Wayne Enterprises"
-    assert payload["application_list"][0]["title_presented"] == "Backend Developer"
+    assert entry["company_name"] == "Wayne Enterprises"
+    assert entry["title_presented"] == "Backend Developer"
 
 
 def test_photo_upload_rejects_unknown_extension(client):
     response = client.post(
         "/api/photo/upload",
-        data={"photo": (io.BytesIO(b"x"), "avatar.txt")},
+        data={"photo": (io.BytesIO(b"data"), "photo.exe")},
         content_type="multipart/form-data",
     )
 
     assert response.status_code == 400
-    assert response.get_json()["detail"]
 
 
-def test_photo_upload_stores_file_in_personal_home(client, tmp_path):
-    response = client.post(
-        "/api/photo/upload",
-        data={"photo": (io.BytesIO(b"\x89PNG\r\n\x1a\n"), "avatar.png")},
-        content_type="multipart/form-data",
-    )
+def test_preview_without_token_is_not_served(client):
+    response = client.get("/api/cv/01a2410b-3bd1-7cc2-abcd-da3f994eb2ea")
 
-    assert response.status_code == 200
-    stored = (tmp_path / "personal" / "uploads" / "profile_image.png")
-    assert stored.is_file()
-
-
-def test_cv_token_endpoint_returns_shared_token(client, tmp_path):
-    from core.preview import preview_token
-
-    response = client.get("/api/cv-token")
-
-    assert response.status_code == 200
-    assert response.get_json()["token"] == preview_token()
+    assert response.status_code == 404
+    assert response.content_type.startswith("application/problem+json")
 
 
 def test_pdf_for_unknown_application_returns_problem_json(client):

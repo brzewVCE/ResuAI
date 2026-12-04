@@ -18,6 +18,7 @@ ResuAI to lokalne narzędzie jednego użytkownika, uruchamiane w Dockerze: `app.
 | `core/merge.py` | jedyny moduł, który scala `role_id` z `personal.db` | renderu, HTTP |
 | `core/render.py` | HTML → PDF (Playwright) | zapisów do bazy |
 | `core/validate.py` | walidacja draftu, kody błędów | SQL, renderu |
+| `core/qualification.py` | `load_qualification_note`, `save_qualification_note`, tabela `qualification_note` | SQL w tym module |
 | `core/guidelines.py` | `load_writing_guidelines`, `save_writing_guidelines`, tabela `writing_guidelines` | SQL w tym module |
 | `core/ids.py` | UUID v7 | inne |
 

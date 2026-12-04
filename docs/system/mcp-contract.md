@@ -23,28 +23,23 @@ Każde narzędzie zwraca `status: "ok"` albo `status: "error"`. Błąd nie rzuca
 ```json
 {
   "status": "error",
-  "code": "unknown_qualification_id",
-  "message": "Draft odwołuje się do faktów, których nie ma w bazie.",
-  "errors": "q_999, q_1001",
-  "field_list": ["experience[0].qualification_id_list"]
+  "code": "invalid_payload",
+  "message": "Brak wymaganego pola draftu albo zły typ.",
+  "errors": "experience[0].company_name"
 }
 ```
 
 | Kod | Kiedy | `errors` |
 |---|---|---|
-| `unknown_qualification_id` | draft zawiera `q_id` / `s_id` / `p_id` / `role_id` spoza bazy | lista ID |
-| `regulated_title` | `title_presented` to tytuł zastrzeżony ustawowo | nazwa tytułu |
-| `seniority_mismatch` | tytuł deklaruje szczebel wyższy niż maksymalny `level` użytych faktów | wymagany i użyty poziom |
-| `missing_translation` | CV w języku, w którym brakuje tłumaczenia pokazanego faktu, projektu albo pola z `personal.db` | lista ścieżek pól |
-| `missing_guidelines` | styl wytycznych jest pusty, więc agent pisałby bez reguł | `style` |
 | `invalid_payload` | brak wymaganego pola draftu albo zły typ | ścieżka pola |
-| `role_in_use` | usunięcie roli wskazanej przez zapisaną aplikację | `role_id` + ID aplikacji |
-| `qualification_in_use` | usunięcie faktu, umiejętności lub projektu wskazanego przez zapisaną aplikację | brakujące ID + ID aplikacji |
 | `invalid_language` | język spoza `pl` / `en` | wartość |
-| `empty_experience` | brak ról albo rola bez faktów | pusta ścieżka |
-| `limit_exceeded` | przekroczony próg z tabeli limitów | nazwa progu |
+| `empty_experience` | brak ról albo rola bez punktów | pusta ścieżka |
+| `limit_exceeded` | przekroczony próg z tabeli limitów | nazwa progu ze ścieżką |
+| `regulated_title` | `title_presented` to tytuł zastrzeżony ustawowo | nazwa tytułu |
+| `missing_translation` | CV w języku, w którym brakuje tłumaczenia pola z `personal.db` | lista ścieżek pól |
+| `missing_guidelines` | tekst wytycznych jest pusty | `text` |
+| `missing_qualification_note` | notatka kwalifikacyjna jest pusta | `note` |
 | `application_not_found` | brak aplikacji o tym ID | ID |
-| `missing_role_private` | rola jest w bazie kwalifikacji, ale nie ma wiersza w `personal.db` | `role_id` |
 | `render_failed` | Playwright nie wygenerował PDF-a | komunikat |
 
 `message` po polsku, jedno zdanie. `errors` to jeden string z listą, nie tablica obiektów.
@@ -57,40 +52,16 @@ max_bullet_per_role       = 6
 min_bullet_per_role       = 2
 max_project_count         = 3
 max_skill_category_count  = 5
+max_skill_per_category    = 12
 ```
 
 Walidacja sprawdza limity przed scalaniem z `personal.db`, więc odrzucenie jest tanie. Jedna wartość progu obowiązuje w walidatorze i w wytycznych stylu — nie ma drugiej kopii.
 
-Szczebel deklarowany w `title_presented` czytamy ze słów kluczowych (`junior`, `senior`, `lead`, `kierownik`, `dyrektor` i pokrewne) — mapa `LEVEL_BY_TITLE_KEYWORD` w `core/validate.py`. Tytuł bez słowa szczebla nie deklaruje niczego i nie jest sprawdzany.
+## `load_qualification_note()`
 
-## `load_qualification_catalog()`
+Wejście: brak. Wyjście: `{"status":"ok","note":"..."}` — tekst z tabeli `qualification_note` w `resuai.db`, wpisywany w konsoli jako jedno pole.
 
-Wejście: brak. Wyjście: wszystko, co agent widzi.
-
-```json
-{
-  "status": "ok",
-  "role_list": [
-    {
-      "role_id": "0193f2c1-...",
-      "title_official": "Backend Developer",
-      "seniority_level": 2,
-      "qualification_list": [
-        {
-          "qualification_id": "q_042",
-          "text": "Wdrożył CI/CD skracając czas deployu z 5 do 30 minut",
-          "tag_list": ["devops", "ci"],
-          "level": 3
-        }
-      ]
-    }
-  ],
-  "skill_list": [{"skill_id": "s_003", "name": "Python", "tag_list": ["backend"]}],
-  "project_list": [{"project_id": "p_002", "title": "System rozliczeń", "text": "...", "technologies": ["Python", "Postgres"], "tag_list": ["backend"]}]
-}
-```
-
-Nie ma: firmy, okresu, lokalizacji, edukacji, certyfikatów, kontaktu, zdjęcia, imienia.
+To jedyne źródło treści CV: użytkownik pisze własnymi słowami, co robił, gdzie i z jakim efektem. Pusty tekst kończy się błędem `missing_qualification_note`. Agent nie dostaje imienia, kontaktu, edukacji, certyfikatów ani zdjęcia — te dokłada konsola przy kompozycji.
 
 ## `load_writing_guidelines(language)`
 
@@ -106,16 +77,22 @@ Jeden tekst dla obu języków: język CV wynika z draftu, nie z wytycznych. Pust
   "language": "en",
   "posting_summary": "Backend do płatności: Python, Postgres, Kubernetes, 4 lata doświadczenia.",
   "experience": [
-    {"role_id": "0193f2c1-...", "title_presented": "Senior Backend Engineer", "qualification_id_list": ["q_042", "q_017"]}
+    {
+      "title_presented": "Senior Backend Engineer",
+      "company_name": "Acme",
+      "period_start": "2021-04",
+      "period_end": null,
+      "bullet_list": ["Cut deployment time from 45 to 6 minutes with a CI/CD pipeline", "Rewrote billing asynchronously, cutting response time from 900 to 180 ms"]
+    }
   ],
-  "skill_category_list": [
-    {"category_name": "Backend", "skill_id_list": ["s_003", "s_011"]}
-  ],
-  "project_id_list": ["p_002", "p_007"]
+  "skill_category_list": [{"category_name": "Backend", "skill_list": ["Python", "PostgreSQL"]}],
+  "project_list": [{"title": "Billing system", "text": "Billing service handling 30 000 transactions a day.", "technologies": ["Python"]}]
 }
 ```
 
-Walidator odrzuca całość, jeśli którykolwiek warunek z tabeli błędów zachodzi. Nie „naprawia" draftu.
+Agent pisze treść w języku z `language`. Firma i okres pochodzą z notatki użytkownika — agent ich nie wymyśla, tylko przepisuje. Kolejność doświadczenia narzuca serwer: sortowanie po `period_start` malejąco.
+
+Walidator odrzuca całość, jeśli którykolwiek warunek z tabeli błędów zachodzi. Nie „naprawia” draftu.
 
 Sukces:
 
@@ -125,12 +102,9 @@ Sukces:
   "application_id": "0193f2d0-...",
   "cv_version_id": "0193f2d1-...",
   "revision": 1,
-  "preview_url": "http://127.0.0.1:57321/cv/0193f2d0-...?t=...",
-  "warning_list": ["title_presented różni się od title_official"]
+  "preview_url": "http://127.0.0.1:57321/cv/0193f2d0-...?t=..."
 }
 ```
-
-Ostrzeżenie nie blokuje zapisu i nie zmienia statusu na `error`.
 
 **Bez `pdf_path`.** PDF powstaje z kompozycji, a kompozycja wymaga `personal.db`, którego proces MCP nie ma zamontowanego. Render robi konsola: `POST /api/pdf/{application_id}` zapisuje plik w `/data/pdf/` i dopiero wtedy `pdf_path` pojawia się w `find_application_list` i `load_application`.
 
@@ -140,24 +114,15 @@ Ponowny render istniejącej aplikacji po uzupełnieniu danych osobowych albo po 
 
 ## `find_application_list()`
 
-Wyjście: `{"status":"ok","application_list":[{ "application_id", "title_presented", "saved_at", "language_code", "revision", "pdf_path", "posting_url" }]}`.
+Wyjście: `{"status":"ok","application_list":[{ "application_id", "company_name", "title_presented", "saved_at", "language_code", "revision", "pdf_path", "posting_url" }]}`. Firma i tytuł pochodzą z draftu agenta, więc to narzędzie nie dotyka `personal.db`.
 
-**Bez nazwy firmy i bez filtrowania po firmie.** Firma leży w `personal.db`, którego proces MCP nie ma zamontowanego, więc nie może jej ani zwrócić, ani po niej filtrować. Lista z firmą i wyszukiwaniem jest w konsoli: `GET /api/application`.
+Firma i tytuł pochodzą z draftu agenta, więc lista nie wymaga `personal.db`.
 
 ## `load_application(application_id)`
 
-Wyjście: `cv_draft` w kształcie wejścia `create_application`, `language_code`, `revision`, `pdf_path` oraz `diff` względem obecnego stanu bazy. **Bez `merged_cv`** — kompozycja zawiera dane osobowe, więc powstaje wyłącznie w konsoli. `diff`:
+Wyjście: `cv_draft` w kształcie wejścia `create_application`, `language_code`, `revision`, `guidelines_hash`, `pdf_path`. **Bez `merged_cv`** — kompozycja zawiera dane osobowe, więc powstaje wyłącznie w konsoli.
 
-```json
-{
-  "status": "ok",
-  "application_id": "0193f2d0-...",
-  "removed_fact_list": [{"qualification_id": "q_017", "text": "..."}],
-  "changed_fact_list": [{"qualification_id": "q_042", "text_then": "...", "text_now": "..."}]
-}
-```
-
-`diff` odpowiada na pytanie „co ja im właściwie powiedziałem".
+`guidelines_hash` mówi, według których reguł stylu powstała rewizja; po zmianie notatek w konsoli odróżnisz stare CV od nowych.
 
 ## HTTP konsoli
 
@@ -170,16 +135,17 @@ Konsola to SPA, więc backend dzieli się na dwie role: trasy SPA zwracają `ind
 | GET | `/api/health` | liveness, zero I/O |
 | GET | `/`, `/applications`, `/cv/{application_id}` | `index.html` SPA; trasy klienta |
 | GET | `/api/cv-token` | token podglądu dla bieżącej sesji konsoli |
-| GET | `/api/personal` | profil osobowy: kontakt, edukacja, certyfikaty, firmy, ścieżka zdjęcia |
-| POST | `/api/personal/save` | zapis danych osobowych, walidacja pól |
-| GET | `/api/qualification` | role, fakty, umiejętności, projekty, tłumaczenia |
-| POST | `/api/qualification/save` | zapis kwalifikacji z konsoli |
+| GET | `/api/personal` | profil osobowy: imię, kontakt, edukacja, certyfikaty, ścieżka zdjęcia |
+| POST | `/api/personal/save` | zapis danych osobowych, walidacja pól i par językowych |
+| GET | `/api/note` | notatka kwalifikacyjna: tekst i znacznik zmiany |
+| POST | `/api/note/save` | zapis notatki, pusty tekst → 400 |
+| GET | `/api/guidelines` | tekst wytycznych stylu |
+| POST | `/api/guidelines/save` | zapis wytycznych, pusty tekst → 400 |
 | GET | `/api/cv/{application_id}?t=` | kompozycja dla dokumentu CV, wymaga tokenu |
-| GET | `/api/application` | lista aplikacji dla konsoli |
-| GET | `/api/application/{application_id}` | kompozycja, draft, rewizja, diff |
-| GET | `/api/photo/{profile_picture_id}?t=` | zdjęcie profilowe, wymaga tokenu |
+| GET | `/api/application` | lista aplikacji z firmą i tytułem z draftu |
+| GET | `/api/photo?t=` | zdjęcie profilowe, wymaga tokenu |
 | POST | `/api/photo/upload` | zdjęcie profilowe, `png`/`jpg`/`webp` |
-| POST | `/api/pdf/{application_id}` | ponowny render i pobranie PDF |
+| POST | `/api/pdf/{application_id}` | render i pobranie PDF |
 
 `/cv/{application_id}?t=` jest trasą SPA, nie renderem serwerowym: Playwright otwiera ją w kontenerze i drukuje PDF po znaczniku `data-cv-ready`. Szczegóły w [architektura.md](architektura.md).
 

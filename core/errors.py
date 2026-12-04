@@ -61,17 +61,6 @@ class InvalidPayloadError(ValidationError):
         return [self.field_path]
 
 
-class UnknownQualificationError(ValidationError):
-    code = "unknown_qualification_id"
-
-    def __init__(self, unknown_id_list: list[str]) -> None:
-        super().__init__(f"unknown ids: {unknown_id_list}")
-        self.unknown_id_list = unknown_id_list
-
-    def error_list(self) -> list[str]:
-        return list(self.unknown_id_list)
-
-
 class RegulatedTitleError(ValidationError):
     code = "regulated_title"
 
@@ -81,18 +70,6 @@ class RegulatedTitleError(ValidationError):
 
     def error_list(self) -> list[str]:
         return [self.title]
-
-
-class SeniorityMismatchError(ValidationError):
-    code = "seniority_mismatch"
-
-    def __init__(self, required_level: int, used_level: int) -> None:
-        super().__init__(f"required level {required_level}, used {used_level}")
-        self.required_level = required_level
-        self.used_level = used_level
-
-    def error_list(self) -> list[str]:
-        return [f"wymagany {self.required_level}, użyty {self.used_level}"]
 
 
 class EmptyExperienceError(ValidationError):
@@ -117,19 +94,6 @@ class LimitExceededError(ValidationError):
         return [self.threshold_name]
 
 
-class MissingRolePrivateError(ConflictError):
-    """Rola istnieje w bazie kwalifikacji, ale nie ma wiersza w personal.db."""
-
-    code = "missing_role_private"
-
-    def __init__(self, role_id: str) -> None:
-        super().__init__(f"missing private row for role: {role_id}")
-        self.role_id = role_id
-
-    def error_list(self) -> list[str]:
-        return [self.role_id]
-
-
 class ApplicationNotFoundError(NotFoundError):
     code = "application_not_found"
 
@@ -139,34 +103,6 @@ class ApplicationNotFoundError(NotFoundError):
 
     def error_list(self) -> list[str]:
         return [self.application_id]
-
-
-class RoleInUseError(ConflictError):
-    """Rola jest użyta w zapisanej aplikacji — usunięcie złamałoby niezmienny rekord."""
-
-    code = "role_in_use"
-
-    def __init__(self, role_id: str, application_id_list: list[str]) -> None:
-        super().__init__(f"role in use: {role_id}")
-        self.role_id = role_id
-        self.application_id_list = application_id_list
-
-    def error_list(self) -> list[str]:
-        return [self.role_id, *self.application_id_list]
-
-
-class QualificationInUseError(ConflictError):
-    """Wpis katalogu jest wskazany przez zapisaną aplikację — kasowanie złamałoby rekord."""
-
-    code = "qualification_in_use"
-
-    def __init__(self, missing_id_list: list[str], application_id_list: list[str]) -> None:
-        super().__init__(f"catalog entries in use: {missing_id_list}")
-        self.missing_id_list = missing_id_list
-        self.application_id_list = application_id_list
-
-    def error_list(self) -> list[str]:
-        return [*self.missing_id_list, *self.application_id_list]
 
 
 class MissingTranslationError(ValidationError):
@@ -193,3 +129,16 @@ class MissingGuidelinesError(ValidationError):
 
     def error_list(self) -> list[str]:
         return [self.guidelines_kind]
+
+
+class MissingQualificationNoteError(ValidationError):
+    """Brak notatki kwalifikacyjnej: agent nie ma z czego zbudować CV."""
+
+    code = "missing_qualification_note"
+
+    def __init__(self, note_key: str) -> None:
+        super().__init__(f"missing qualification note: {note_key}")
+        self.note_key = note_key
+
+    def error_list(self) -> list[str]:
+        return [self.note_key]

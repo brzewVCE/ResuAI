@@ -12,7 +12,7 @@ from core.guidelines import (
     load_writing_guidelines,
     save_writing_guidelines,
 )
-from fixtures.seed import seed_qualification_catalog
+from fixtures.seed import seed_qualification_note
 from mcp_server import dispatch_tool_call
 
 
@@ -92,7 +92,7 @@ def test_saving_empty_text_is_refused():
 
 def test_application_and_revision_store_the_guidelines_hash():
     init_schema()
-    seed_qualification_catalog("bruce_wayne")
+    seed_qualification_note("bruce_wayne")
     expected_hash = load_writing_guidelines("pl")["guidelines_hash"]
 
     created = create_application_record(_draft())

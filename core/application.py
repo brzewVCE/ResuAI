@@ -4,7 +4,7 @@ import json
 from contextlib import closing
 from datetime import UTC, datetime
 
-from core.db import connect_personal, connect_qualification
+from core.db import connect_qualification
 from core.errors import ApplicationNotFoundError
 from core.guidelines import guidelines_hash_or_empty
 from core.ids import new_id
@@ -99,7 +99,7 @@ def save_composition(cv_version_id: str, composition: dict) -> None:
 
 
 def find_application_list() -> list[dict]:
-    """Lista aplikacji: bez nazwy firmy, bo firma jest w personal.db, którego MCP nie widzi."""
+    """Lista aplikacji: firma i tytuł pochodzą z draftu agenta, więc nie ma tu personal.db."""
     with closing(connect_qualification()) as connection:
         row_list = connection.execute(
             "SELECT a.application_id, a.language_code, p.url AS posting_url, p.saved_at,"
@@ -110,73 +110,42 @@ def find_application_list() -> list[dict]:
             " ORDER BY p.saved_at DESC, v.revision DESC"
         ).fetchall()
 
-    return [
-        {
-            "application_id": row["application_id"],
-            "title_presented": json.loads(row["cv_draft_json"])["experience"][0]["title_presented"],
-            "saved_at": row["saved_at"],
-            "language_code": row["language_code"],
-            "revision": row["revision"],
-            "pdf_path": row["pdf_path"],
-            "posting_url": row["posting_url"],
-        }
-        for row in row_list
-    ]
+    application_list = []
+    for row in row_list:
+        draft = json.loads(row["cv_draft_json"])
+        first_experience = draft["experience"][0]
+        application_list.append(
+            {
+                "application_id": row["application_id"],
+                "company_name": first_experience["company_name"],
+                "title_presented": first_experience["title_presented"],
+                "saved_at": row["saved_at"],
+                "language_code": row["language_code"],
+                "revision": row["revision"],
+                "pdf_path": row["pdf_path"],
+                "posting_url": row["posting_url"],
+            }
+        )
 
-
-def _stored_fact_list(composition_json: str | None) -> list[dict]:
-    if not composition_json:
-        return []
-    composition = json.loads(composition_json)
-    return [
-        qualification
-        for experience in composition.get("experience_list", [])
-        for qualification in experience.get("qualification_list", [])
-    ]
-
-
-def _diff_fact(stored_fact_list: list[dict], current_text_by_id_dict: dict[str, str]) -> dict:
-    removed_fact_list = []
-    changed_fact_list = []
-    for stored_fact in stored_fact_list:
-        qualification_id = stored_fact["qualification_id"]
-        text_now = current_text_by_id_dict.get(qualification_id)
-        if text_now is None:
-            removed_fact_list.append(
-                {"qualification_id": qualification_id, "text": stored_fact["text"]}
-            )
-        elif text_now != stored_fact["text"]:
-            changed_fact_list.append(
-                {
-                    "qualification_id": qualification_id,
-                    "text_then": stored_fact["text"],
-                    "text_now": text_now,
-                }
-            )
-    return {"removed_fact_list": removed_fact_list, "changed_fact_list": changed_fact_list}
+    return application_list
 
 
 def load_application(application_id: str) -> dict:
-    """Zapisany draft, ścieżka PDF i różnica względem obecnego stanu bazy."""
+    """Zapisany draft, ścieżka PDF i ślad wytycznych, według których powstał."""
     record = load_application_record(application_id)
     with closing(connect_qualification()) as connection:
         version_row = connection.execute(
-            "SELECT merged_cv_json, pdf_path FROM cv_versions WHERE cv_version_id = ?",
+            "SELECT guidelines_hash, pdf_path FROM cv_versions WHERE cv_version_id = ?",
             (record["cv_version_id"],),
         ).fetchone()
-        current_text_by_id_dict = {
-            row["qualification_id"]: row["text_pl"]
-            for row in connection.execute("SELECT qualification_id, text_pl FROM qualifications")
-        }
 
-    diff = _diff_fact(_stored_fact_list(version_row["merged_cv_json"]), current_text_by_id_dict)
     return {
         "application_id": application_id,
         "revision": record["revision"],
         "language_code": record["cv_draft"]["language"],
         "cv_draft": record["cv_draft"],
+        "guidelines_hash": version_row["guidelines_hash"],
         "pdf_path": version_row["pdf_path"],
-        **diff,
     }
 
 
@@ -231,62 +200,3 @@ def save_render(cv_version_id: str, pdf_path: str) -> None:
             "UPDATE cv_versions SET pdf_path = ? WHERE cv_version_id = ?",
             (pdf_path, cv_version_id),
         )
-
-
-def find_application_for_console_list() -> list[dict]:
-    """Lista dla konsoli: z nazwą firmy, bo konsola ma dostęp do personal.db."""
-    application_list = find_application_list()
-    with closing(connect_personal()) as connection:
-        company_by_role_dict = {
-            row["role_id"]: row["company"]
-            for row in connection.execute("SELECT role_id, company FROM role_private")
-        }
-
-    company_by_application_dict = {}
-    with closing(connect_qualification()) as connection:
-        for row in connection.execute(
-            "SELECT application_id, cv_draft_json FROM cv_versions"
-        ):
-            draft = json.loads(row["cv_draft_json"])
-            first_role_id = draft["experience"][0]["role_id"]
-            company_by_application_dict[row["application_id"]] = company_by_role_dict.get(first_role_id, "")
-
-    return [
-        {
-            **application,
-            "company_name": company_by_application_dict.get(application["application_id"], ""),
-        }
-        for application in application_list
-    ]
-
-
-def _add_reference(reference_dict: dict, identifier, application_id: str) -> None:
-    if not isinstance(identifier, str) or not identifier:
-        return
-    reference_dict.setdefault(identifier, set()).add(application_id)
-
-
-def catalog_reference_dict() -> dict[str, dict[str, set[str]]]:
-    """Co zapisane aplikacje wskazują w katalogu: identyfikator → aplikacje, które go użyły."""
-    reference_dict = {"role_id": {}, "qualification_id": {}, "skill_id": {}, "project_id": {}}
-    with closing(connect_qualification()) as connection:
-        row_list = connection.execute("SELECT application_id, cv_draft_json FROM cv_versions").fetchall()
-
-    for row in row_list:
-        draft = json.loads(row["cv_draft_json"])
-        for experience in draft.get("experience", []):
-            _add_reference(reference_dict["role_id"], experience.get("role_id"), row["application_id"])
-            for qualification_id in experience.get("qualification_id_list", []):
-                _add_reference(reference_dict["qualification_id"], qualification_id, row["application_id"])
-        for category in draft.get("skill_category_list", []):
-            for skill_id in category.get("skill_id_list", []):
-                _add_reference(reference_dict["skill_id"], skill_id, row["application_id"])
-        for project_id in draft.get("project_id_list", []):
-            _add_reference(reference_dict["project_id"], project_id, row["application_id"])
-
-    return reference_dict
-
-
-def application_id_list_using_role(role_id: str) -> list[str]:
-    """Aplikacje, których zapisany draft wskazuje na rolę. Rekord jest niezmienny, więc blokują kasowanie."""
-    return sorted(catalog_reference_dict()["role_id"].get(role_id, set()))

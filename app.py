@@ -12,23 +12,13 @@ from werkzeug.utils import secure_filename
 import spa as spa_console
 
 import core.preview as preview
-from core.application import application_id_list_using_role, find_application_for_console_list
-from core.catalog import (
-    create_role,
-    delete_role,
-    load_qualification_catalog,
-    save_qualification_catalog,
-)
+from core.application import find_application_list
 from core.db import connect_personal, init_schema, personal_home
-from core.errors import InvalidPayloadError, ResuaiError, RoleInUseError
+from core.errors import ResuaiError
 from core.guidelines import load_guidelines_for_console, save_writing_guidelines
 from core.merge import compose_application
-from core.personal import (
-    create_role_private,
-    delete_role_private,
-    load_personal_profile,
-    save_personal_profile,
-)
+from core.personal import load_personal_profile, save_personal_profile
+from core.qualification import load_note_for_console, save_qualification_note
 from core.render import render_pdf
 
 app = Flask(__name__)
@@ -132,53 +122,16 @@ def api_guidelines_save():
     return jsonify(load_guidelines_for_console())
 
 
-@app.route('/api/qualification')
-def api_qualification():
-    """To samo, co czyta agent — dzięki temu edytor nie ma drugiego modelu danych."""
-    return jsonify(load_qualification_catalog())
+@app.route('/api/note')
+def api_note():
+    return jsonify(load_note_for_console())
 
 
-@app.route('/api/qualification/save', methods=['POST'])
-def api_qualification_save():
-    save_qualification_catalog(request.get_json(silent=True) or {})
-    return jsonify(load_qualification_catalog())
-
-
-@app.route('/api/role/create', methods=['POST'])
-def api_role_create():
-    """Nowa firma: rola w katalogu (UUID, szczebel z tytułu) plus wiersz prywatny w profilu."""
+@app.route('/api/note/save', methods=['POST'])
+def api_note_save():
     payload = request.get_json(silent=True) or {}
-    for field_name in ("title_official", "company_name", "period_start"):
-        value = payload.get(field_name)
-        if not isinstance(value, str) or not value.strip():
-            raise InvalidPayloadError(field_name)
-
-    role_id = create_role(payload["title_official"].strip())
-    create_role_private(
-        role_id,
-        payload["company_name"].strip(),
-        payload["period_start"].strip(),
-        payload.get("period_end"),
-        payload.get("location"),
-    )
-    return jsonify(load_personal_profile())
-
-
-@app.route('/api/role/delete', methods=['POST'])
-def api_role_delete():
-    """Kasuje rolę dwustronnie: firma z profilu, fakty z katalogu. Użyta w aplikacji — odmowa."""
-    payload = request.get_json(silent=True) or {}
-    role_id = payload.get("role_id")
-    if not isinstance(role_id, str) or not role_id.strip():
-        raise InvalidPayloadError("role_id")
-
-    application_id_list = application_id_list_using_role(role_id)
-    if application_id_list:
-        raise RoleInUseError(role_id, application_id_list)
-
-    delete_role(role_id)
-    delete_role_private(role_id)
-    return jsonify(load_personal_profile())
+    save_qualification_note(payload.get("text", ""))
+    return jsonify(load_note_for_console())
 
 
 @app.route('/api/cv-token')
@@ -189,7 +142,7 @@ def api_cv_token():
 
 @app.route('/api/application')
 def api_application():
-    return jsonify({"application_list": find_application_for_console_list()})
+    return jsonify({"application_list": find_application_list()})
 
 
 @app.route('/api/photo/upload', methods=['POST'])

@@ -48,21 +48,5 @@
       "cert_id": "AWS-1234",
       "date": "2022-05"
     }
-  ],
-  "role_private_list": [
-    {
-      "role_id": "r_001",
-      "company": "Wayne Enterprises",
-      "period_start": "2019-03",
-      "period_end": null,
-      "location": "Gotham"
-    },
-    {
-      "role_id": "r_002",
-      "company": "Wayne Foundation",
-      "period_start": "2016-01",
-      "period_end": "2019-02",
-      "location": "Gotham"
-    }
   ]
 }

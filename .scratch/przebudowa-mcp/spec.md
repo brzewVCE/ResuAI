@@ -13,3 +13,8 @@ Ten katalog trzyma tickety implementacyjne. **Spec nie jest tu kopiowany** — �
 | [../../docs/standards/frontend/](../../docs/standards/frontend/frontend-architecture.md) | domeny i warstwy SPA (SolidJS + TS), podział Tailwind/vanilla-extract, assety; decyzja A17 |
 
 Przy rozbieżności wygrywa dokument, nie ten plik i nie ticket.
+
+
+## Zmiana po wdrożeniu (2026-02)
+
+Katalog kwalifikacji z identyfikatorami został zastąpiony jednym polem tekstowym (notatka kwalifikacyjna). Agent dostaje notatkę przez `load_qualification_note()` i buduje z niej treść CV: doświadczenie z firmą i okresem, umiejętności, projekty. Znika walidacja `unknown_qualification_id` i `seniority_mismatch` oraz cache tłumaczeń per fakt; zostają limity, tytuły regulowane, pary językowe w profilu i niezmienność rekordów. Powód: użytkownik chce wklejać notatki w naturalnym języku zamiast utrzymywać strukturę pod agenta.

@@ -29,19 +29,10 @@ export type Certification = {
   date: string | null;
 };
 
-export type RolePrivate = {
-  role_id: string;
-  company_name: string;
-  period_start: string;
-  period_end: string | null;
-  location: string | null;
-};
-
 export type PersonalProfile = {
   full_name: string;
   profile_picture_path: string | null;
   contact_item_list: ContactItem[];
   education_list: Education[];
   certification_list: Certification[];
-  role_private_list: RolePrivate[];
 };

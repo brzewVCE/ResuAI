@@ -51,12 +51,9 @@ export function CvDocument(props: CvDocumentProps): JSX.Element {
                 <h3 class={roleTitle}>{role.title_presented}</h3>
                 <span class={roleMeta}>{periodLabel(role.period_start, role.period_end)}</span>
               </div>
-              <p class={roleMeta}>
-                {role.company_name}
-                {role.location === null ? "" : `, ${role.location}`}
-              </p>
+              <p class={roleMeta}>{role.company_name}</p>
               <ul class={bulletList}>
-                <For each={role.qualification_list}>{(fact) => <li>{fact.text}</li>}</For>
+                <For each={role.bullet_list}>{(bullet) => <li>{bullet}</li>}</For>
               </ul>
             </section>
           )}

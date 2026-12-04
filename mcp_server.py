@@ -10,7 +10,7 @@ from core.application import (
     find_application_list,
     load_application,
 )
-from core.catalog import load_qualification_catalog
+from core.qualification import load_qualification_note
 from core.db import init_qualification_schema
 from core.errors import ResuaiError
 from core.guidelines import load_writing_guidelines
@@ -21,6 +21,7 @@ MESSAGE_BY_CODE = {
     "invalid_language": "Język spoza listy: dozwolone pl albo en.",
     "missing_translation": "CV w tym języku wymaga tłumaczenia, którego nie ma w bazie.",
     "missing_guidelines": "Wytyczne stylu są puste — użytkownik musi je wpisać w konsoli.",
+    "missing_qualification_note": "Notatka kwalifikacyjna jest pusta — użytkownik musi ją wpisać w konsoli.",
     "qualification_in_use": "Ten wpis jest użyty w zapisanej aplikacji — nie da się go usunąć.",
     "role_in_use": "Ta rola jest użyta w zapisanej aplikacji — nie da się jej usunąć.",
 }
@@ -32,24 +33,12 @@ def _load_writing_guidelines_tool(argument_dict: dict) -> dict:
     return {"status": "ok", "language": language, **load_writing_guidelines(language)}
 
 
-def _load_qualification_catalog_tool(argument_dict: dict) -> dict:
-    return {"status": "ok", **load_qualification_catalog()}
-
-
-def _title_warning_list(cv_draft: dict, catalog: dict) -> list[str]:
-    title_by_role_dict = {
-        role["role_id"]: role["title_official"] for role in catalog["role_list"]
-    }
-    return [
-        "title_presented różni się od title_official"
-        for experience in cv_draft["experience"]
-        if experience["title_presented"] != title_by_role_dict.get(experience["role_id"])
-    ]
+def _load_qualification_note_tool(argument_dict: dict) -> dict:
+    return {"status": "ok", "note": load_qualification_note()}
 
 
 def _create_application_tool(argument_dict: dict) -> dict:
-    catalog = load_qualification_catalog()
-    validate_cv_draft(argument_dict, catalog)
+    validate_cv_draft(argument_dict)
     record = create_application_record(argument_dict)
     return {
         "status": "ok",
@@ -57,7 +46,6 @@ def _create_application_tool(argument_dict: dict) -> dict:
         "cv_version_id": record["cv_version_id"],
         "revision": record["revision"],
         "preview_url": preview_url(record["application_id"]),
-        "warning_list": _title_warning_list(argument_dict, catalog),
     }
 
 
@@ -82,7 +70,7 @@ def _create_cv_revision_tool(argument_dict: dict) -> dict:
 
 tool_by_name_dict = {
     "load_writing_guidelines": _load_writing_guidelines_tool,
-    "load_qualification_catalog": _load_qualification_catalog_tool,
+    "load_qualification_note": _load_qualification_note_tool,
     "create_application": _create_application_tool,
     "find_application_list": _find_application_list_tool,
     "load_application": _load_application_tool,
@@ -115,6 +103,14 @@ def load_writing_guidelines_tool(language: str) -> str:
         dispatch_tool_call("load_writing_guidelines", {"language": language}),
         ensure_ascii=False,
     )
+
+
+@mcp_server.tool(
+    name="load_qualification_note",
+    description="Notatka użytkownika o doświadczeniu — jedyne źródło treści CV.",
+)
+def load_qualification_note_tool() -> str:
+    return json.dumps(dispatch_tool_call("load_qualification_note", {}), ensure_ascii=False)
 
 
 def main() -> None:

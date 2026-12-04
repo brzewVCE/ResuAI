@@ -4,7 +4,7 @@ Serwer danych dla agenta, który pisze CV pod konkretną ofertę. ResuAI nie gen
 
 Podział ról jest fizyczny, nie umowny:
 
-- **Agent** dostaje przez MCP wyłącznie kwalifikacje: role, fakty, umiejętności, projekty i reguły stylu. Nie widzi firmy, okresów, kontaktu, edukacji ani certyfikatów.
+- **Agent** dostaje przez MCP Twoją notatkę o doświadczeniu i reguły stylu. Buduje z nich treść CV. Nie widzi imienia, kontaktu, edukacji, certyfikatów ani zdjęcia — te dokłada konsola.
 - **Ty** wpisujesz te dane w konsoli pod `http://127.0.0.1:8080/`. Konsola to SolidJS + TypeScript serwowany przez ten sam obraz.
 - **Kompozycja** łączy jedno z drugim dopiero przy podglądzie i PDF-ie, w procesie konsoli, który jako jedyny ma wolumen profilu.
 
@@ -34,7 +34,7 @@ Kontener MCP dostaje tylko wolumen kwalifikacji i nie ma sieci. Nie może nawet 
 
 ## Narzędzia agenta
 
-`load_writing_guidelines`, `load_qualification_catalog`, `create_application`, `find_application_list`, `load_application`, `create_cv_revision`. Kontrakt i kody błędów: [docs/system/mcp-contract.md](docs/system/mcp-contract.md).
+`load_writing_guidelines`, `load_qualification_note`, `create_application`, `find_application_list`, `load_application`, `create_cv_revision`. Kontrakt i kody błędów: [docs/system/mcp-contract.md](docs/system/mcp-contract.md).
 
 ## Rozwój bez Dockera
 

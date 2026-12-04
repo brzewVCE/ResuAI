@@ -44,26 +44,12 @@ def load_personal_profile() -> dict:
                 " FROM certifications ORDER BY date DESC"
             )
         ]
-        role_private_list = [
-            {
-                "role_id": row["role_id"],
-                "company_name": row["company"],
-                "period_start": row["period_start"],
-                "period_end": row["period_end"],
-                "location": row["location"],
-            }
-            for row in connection.execute(
-                "SELECT role_id, company, period_start, period_end, location FROM role_private"
-            )
-        ]
-
     return {
         "full_name": profile_row["full_name"] if profile_row else "",
         "profile_picture_path": profile_row["profile_picture_path"] if profile_row else None,
         "contact_item_list": contact_item_list,
         "education_list": education_list,
         "certification_list": certification_list,
-        "role_private_list": role_private_list,
     }
 
 
@@ -154,38 +140,3 @@ def save_personal_profile(payload: dict) -> None:
                 ),
             )
 
-        connection.execute("DELETE FROM role_private")
-        for role_private in payload.get("role_private_list", []):
-            connection.execute(
-                "INSERT INTO role_private (role_id, company, period_start, period_end, location)"
-                " VALUES (?, ?, ?, ?, ?)",
-                (
-                    role_private["role_id"],
-                    role_private["company_name"],
-                    role_private["period_start"],
-                    role_private.get("period_end"),
-                    role_private.get("location"),
-                ),
-            )
-
-
-def delete_role_private(role_id: str) -> None:
-    """Usuwa prywatną połowę roli: firmę, okres i miasto."""
-    with closing(connect_personal()) as connection, connection:
-        connection.execute("DELETE FROM role_private WHERE role_id = ?", (role_id,))
-
-
-def create_role_private(
-    role_id: str,
-    company_name: str,
-    period_start: str,
-    period_end: str | None,
-    location: str | None,
-) -> None:
-    """Prywatna połowa nowej roli. role_id przychodzi z katalogu, nigdy od użytkownika."""
-    with closing(connect_personal()) as connection, connection:
-        connection.execute(
-            "INSERT INTO role_private (role_id, company, period_start, period_end, location)"
-            " VALUES (?, ?, ?, ?, ?)",
-            (role_id, company_name, period_start, period_end, location),
-        )

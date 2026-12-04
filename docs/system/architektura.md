@@ -16,7 +16,7 @@ flowchart LR
   Spa["SPA SolidJS\nbuild z frontend/"]
   MCP["kontener mcp\ndocker run -i --network none"]
   Console["kontener console\nFlask, 127.0.0.1:$RESUAI_HOST_PORT"]
-  Core["core/\ndb · catalog · application · personal · merge · preview · render · validate · guidelines · ids"]
+  Core["core/\ndb · qualification · application · personal · merge · preview · render · validate · guidelines · ids"]
   Qual[("wolumen resuai-qualifications\n/data: resuai.db, pdf/")]
   Pers[("wolumen resuai-personal\n/personal: personal.db, uploads/")]
 
@@ -44,11 +44,11 @@ Proces MCP nie ma zamontowanego wolumenu `resuai-personal` i nie importuje modu�
 
 ```text
 1. Użytkownik podaje agentowi URL oferty. Agent otwiera ją sam — ResuAI nie pobiera treści.
-2. Agent: load_writing_guidelines(language) + load_qualification_catalog() — oba czytają `resuai.db`
+2. Agent: load_writing_guidelines(language) + load_qualification_note() — oba czytają `resuai.db`
 3. Agent układa CV: wybiera fakty, kolejność, projekty, grupy umiejętności, proponuje tytuły prezentowane.
 4. Agent: create_application(cv_draft)
 5. core/validate.py odrzuca albo przepuszcza cały draft.
-6. core/merge.py scala role_id z personal.db: firma, okres, edukacja, certyfikaty, kontakt, imię.
+6. core/merge.py dokłada do treści agenta dane z personal.db: imię, kontakt, edukację, certyfikaty i zdjęcie.
 7. core/render.py: HTML (document.css) → PDF (Playwright) → zapis w /data/pdf/.
 8. Zapis: postings, applications, cv_versions, cv_events.
 9. Odpowiedź: application_id, cv_version_id, preview_url, pdf_path.

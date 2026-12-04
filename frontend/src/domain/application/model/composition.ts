@@ -29,19 +29,12 @@ export type Certification = {
   date: string | null;
 };
 
-export type QualificationLine = {
-  qualification_id: string;
-  text: string;
-};
-
 export type Experience = {
-  role_id: string;
   title_presented: string;
   company_name: string;
   period_start: string;
   period_end: string | null;
-  location: string | null;
-  qualification_list: QualificationLine[];
+  bullet_list: string[];
 };
 
 export type SkillCategory = {
@@ -50,7 +43,6 @@ export type SkillCategory = {
 };
 
 export type Project = {
-  project_id: string;
   title: string;
   text: string;
   technologies: string[];

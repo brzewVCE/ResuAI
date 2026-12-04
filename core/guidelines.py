@@ -18,7 +18,7 @@ LEGACY_KIND_LIST = ("style", "context")
 DEFAULT_TEXT = """Wklej tu swoje informacje: jak chcesz pisać CV, co podkreślać, czego unikać.
 
 Agent czyta ten tekst przed układaniem CV. Treść bierze wyłącznie z faktów zwróconych przez
-`load_qualification_catalog()` i z oferty, którą otworzył sam — ten tekst opisuje styl i kontekst,
+`load_qualification_note()` i z oferty, którą otworzył sam — ten tekst opisuje styl i kontekst,
 nie jest źródłem nowych faktów.
 
 - Każdy punkt zaczyna się od czasownika w czasie przeszłym i mówi o osiągnięciu.

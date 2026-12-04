@@ -9,52 +9,10 @@ DEFAULT_QUALIFICATION_HOME = "~/.local/share/resuai/qualifications"
 DEFAULT_PERSONAL_HOME = "~/.local/share/resuai/personal"
 
 SCHEMA_SQL = """
-CREATE TABLE IF NOT EXISTS roles (
-    role_id TEXT PRIMARY KEY,
-    title_official TEXT NOT NULL,
-    seniority_level INTEGER NOT NULL,
-    sort_order INTEGER NOT NULL,
-    created_at TEXT NOT NULL
-);
-
-CREATE TABLE IF NOT EXISTS qualifications (
-    qualification_id TEXT PRIMARY KEY,
-    role_id TEXT NOT NULL REFERENCES roles(role_id),
-    text_pl TEXT NOT NULL,
-    tag_list_json TEXT NOT NULL,
-    level INTEGER NOT NULL,
-    created_at TEXT NOT NULL
-);
-
-CREATE TABLE IF NOT EXISTS qualification_translations (
-    qualification_id TEXT NOT NULL REFERENCES qualifications(qualification_id) ON DELETE CASCADE,
-    language_code TEXT NOT NULL,
+CREATE TABLE IF NOT EXISTS qualification_note (
+    note_key TEXT PRIMARY KEY,
     text TEXT NOT NULL,
-    created_at TEXT NOT NULL,
-    PRIMARY KEY (qualification_id, language_code)
-);
-
-CREATE TABLE IF NOT EXISTS project_translations (
-    project_id TEXT NOT NULL REFERENCES projects(project_id) ON DELETE CASCADE,
-    language_code TEXT NOT NULL,
-    title TEXT NOT NULL,
-    text TEXT NOT NULL,
-    created_at TEXT NOT NULL,
-    PRIMARY KEY (project_id, language_code)
-);
-
-CREATE TABLE IF NOT EXISTS skills (
-    skill_id TEXT PRIMARY KEY,
-    name TEXT NOT NULL,
-    tag_list_json TEXT NOT NULL
-);
-
-CREATE TABLE IF NOT EXISTS projects (
-    project_id TEXT PRIMARY KEY,
-    title TEXT NOT NULL,
-    text_pl TEXT NOT NULL,
-    technologies_json TEXT NOT NULL,
-    tag_list_json TEXT NOT NULL
+    updated_at TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS postings (
@@ -152,13 +110,6 @@ CREATE TABLE IF NOT EXISTS certifications (
     date TEXT
 );
 
-CREATE TABLE IF NOT EXISTS role_private (
-    role_id TEXT PRIMARY KEY,
-    company TEXT NOT NULL,
-    period_start TEXT NOT NULL,
-    period_end TEXT,
-    location TEXT
-);
 """
 
 
