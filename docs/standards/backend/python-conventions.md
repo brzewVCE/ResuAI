@@ -98,14 +98,14 @@ logger.error("event=render.fail error=%s", exc.code, exc_info=exc)
 
 ## 8. Niezmienność obiektów
 
-Pydantic **nie jest wymagany**. ResuAI nie ma warstw z kontraktami DTO: `dict` plus jawna walidacja w `core/validate.py` wystarcza i jest domyślnym wyborem. Jeśli draft ma już model Pydantic, to z `extra="forbid"` i `frozen=True` — jedno albo drugie, nigdy oba w tym samym przepływie.
+Modeli DTO nie ma i nie będzie: `dict` plus jawna walidacja w `core/validate.py` i `core/catalog.py` wystarcza. Biblioteka modeli nie jest zależnością projektu — dodanie jej wymaga decyzji w `.github/tasks/AGENT_MCP_REDESIGN.md`, nie wpisu w `requirements.txt`.
 
 | Sytuacja | Wymaganie |
 |---|---|
 | `cv_versions.cv_draft_json` po zapisie | niezmienny; zmiana tylko nową rewizją |
 | wejście funkcji `core/*` | brak mutacji w miejscu (`sort`, `pop`, dopisywanie do argumentu) |
 | struktura wewnętrzna `core/*` | `dict` albo `dataclass`, bez modelu |
-| kształt draftu MCP | `core/validate.py`; Pydantic opcjonalnie |
+| kształt draftu MCP | `core/validate.py` |
 
 - R8.1 — funkcja `core/*` nie modyfikuje przekazanego argumentu; zwraca nowy obiekt.
 - R8.2 — `cv_draft_json` jest zapisywany raz i odczytywany bez modyfikacji; `load_application` po miesiącach zwraca dokładnie to, co poszło.

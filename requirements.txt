@@ -1,11 +1,5 @@
 flask
 playwright
 Werkzeug
-langchain
-langchain-core
-langchain-google-genai
-langchain-openai
-langchain-community
-pydantic
 mcp
 pytest

@@ -136,7 +136,6 @@ NIE zmieniaj, nie przemianowuj i nie opakowuj nazw wymuszonych przez język, fra
 3. **Sygnatury protokołów frameworkowych:**
    - Flask: funkcje widoków, gdy wymaga ich routing; `before_request`, `after_request`, `teardown_appcontext`.
    - MCP SDK: nazwy metod protokołu (`list_tools`, `call_tool`) — to nie są nasze identyfikatory.
-   - Walidatory Pydantic: `@field_validator`, `@model_validator`.
    - SolidJS: nazwy komponentów w `PascalCase`, sygnały z sufiksem roli (`applicationSignal`, `qualificationListSignal`), pliki stylów `*.css.ts`.
 
 ---

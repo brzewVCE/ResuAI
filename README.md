@@ -1,109 +1,59 @@
-# ResuAI - Inteligentny Generator CV
+# ResuAI
 
-Generator CV wykorzystujący AI (Gemini) do tworzenia profesjonalnych CV na podstawie opisów w języku naturalnym.
+Serwer danych dla agenta, który pisze CV pod konkretną ofertę. ResuAI nie generuje treści: trzyma kwalifikacje, scala je z Twoimi danymi osobowymi i zapisuje niezmienny rekord każdej aplikacji.
 
-## Funkcje
+Podział ról jest fizyczny, nie umowny:
 
-- **Opis w języku naturalnym**: Opisz swoje doświadczenie i umiejętności w naturalny sposób
-- **Generowanie przez AI**: Gemini automatycznie tworzy profesjonalne tytuły stanowisk i bullet pointy
-- **Interaktywny podgląd**: Zobacz swoje CV na żywo podczas edycji
-- **Export do PDF**: Zapisz gotowe CV jako plik PDF
-- **Zarządzanie kluczem API**: Bezpieczne przechowywanie klucza API Gemini
+- **Agent** dostaje przez MCP wyłącznie kwalifikacje: role, fakty, umiejętności, projekty i reguły stylu. Nie widzi firmy, okresów, kontaktu, edukacji ani certyfikatów.
+- **Ty** wpisujesz te dane w konsoli pod `http://127.0.0.1:8080/`. Konsola to SolidJS + TypeScript serwowany przez ten sam obraz.
+- **Kompozycja** łączy jedno z drugim dopiero przy podglądzie i PDF-ie, w procesie konsoli, który jako jedyny ma wolumen profilu.
 
-## Instalacja
+## Uruchomienie
 
-1. **Zainstaluj zależności**:
-   ```bash
-   pip install -r requirements.txt
-   python -m playwright install
-   ```
-   
-   Lub użyj pliku batch na Windows:
-   ```bash
-   install.bat
-   ```
+```bash
+docker compose build
+docker compose up -d console
+```
 
-2. **Uruchom aplikację**:
-   ```bash
-   python app.py
-   ```
+Konsola: `http://127.0.0.1:${RESUAI_HOST_PORT}/` (domyślnie port z `.env`, np. `8080`).
 
-3. **Otwórz w przeglądarce**: http://localhost:5000
+Dane startowe (opcjonalnie, nadpisuje zawartość wolumenów):
 
-## Konfiguracja API
+```bash
+docker compose run --rm console python fixtures/seed.py
+```
 
-1. **Uzyskaj klucz API Gemini**:
-   - Idź na [Google AI Studio](https://aistudio.google.com/)
-   - Zaloguj się swoim kontem Google
-   - Kliknij "Get API Key"
-   - Skopiuj wygenerowany klucz
+## Dwa wejścia jednego obrazu
 
-2. **Wprowadź klucz w aplikacji**:
-   - W sekcji "API Key Management" wprowadź swój klucz
-   - Kliknij "Save Key"
-   - Status powinien pokazać "API Key set & LLM active"
+| Wejście | Proces | Widzi |
+|---|---|---|
+| MCP po stdio | `docker run -i --rm --network none -v resuai-qualifications:/data resuai mcp` | `resuai.db`: role, fakty, umiejętności, projekty, aplikacje |
+| Konsola HTTP | `docker compose up console` | oba wolumeny: `resuai.db` i `personal.db` |
 
-## Jak używać
+Kontener MCP dostaje tylko wolumen kwalifikacji i nie ma sieci. Nie może nawet utworzyć `personal.db` — to jest granica prywatności wyrażona w konfiguracji, nie w dobrej woli modelu.
 
-### 1. Podstawowe informacje
-- Wprowadź swoje imię i nazwisko
-- Dodaj zdjęcie profilowe (opcjonalne)
-- Uzupełnij dane kontaktowe (telefon, email, LinkedIn, etc.)
+## Narzędzia agenta
 
-### 2. Doświadczenie zawodowe
-- Kliknij "Add Experience"
-- **Opisz swoją rolę** w polu "Your Role Description" w naturalny sposób, np.:
-  ```
-  Zarządzałem zespołem 5 programistów, rozwijaliśmy aplikację e-commerce 
-  w React i Node.js. Odpowiadałem za architekturę systemu, code review 
-  i współpracę z klientami. Wdrożyliśmy system CI/CD który przyspieszył 
-  wdrożenia o 50%.
-  ```
-- Użyj przycisków AI:
-  - **"AI Generate Title"** - wygeneruje profesjonalny tytuł stanowiska
-  - **"AI Generate Bullets"** - stworzy bullet pointy na podstawie opisu
-- Uzupełnij firmę, lokalizację i daty
+`load_writing_guidelines`, `load_qualification_catalog`, `create_application`, `find_application_list`, `load_application`, `create_cv_revision`. Kontrakt i kody błędów: [docs/system/mcp-contract.md](docs/system/mcp-contract.md).
 
-### 3. Umiejętności
-- W polu "Your Initial Skill Ideas" opisz swoje umiejętności, np.:
-  ```
-  Python, JavaScript, React, Django, bazy danych SQL, machine learning, 
-  zarządzanie zespołem, metodyki Agile, AWS, Docker
-  ```
-- Kliknij **"Gen Skills"** - AI pogrupuje umiejętności w logiczne kategorie
+## Rozwój bez Dockera
 
-### 4. Kontekst oferty pracy
-- W polu "Target Job Description" wklej opis oferty pracy, na którą aplikujesz
-- AI wykorzysta ten kontekst do lepszego dostosowania treści CV
+```bash
+python -m venv .venv && .venv/bin/pip install -r requirements.txt
+cd frontend && npm ci && npm run build && cd ..
+RESUAI_QUALIFICATION_HOME=/tmp/resuai/q RESUAI_PERSONAL_HOME=/tmp/resuai/p python app.py
+```
 
-### 5. Generowanie PDF
-- Po skończeniu edycji, CV zostanie automatycznie zapisane
-- Użyj funkcji eksportu przeglądarki (Ctrl+P) aby zapisać jako PDF
+Testy: `python -m pytest tests/ -q` (bez przeglądarki; PDF wymaga Playwright, więc render sprawdzasz w kontenerze).
 
-## Przykłady użycia
+## Dokumentacja
 
-### Opis doświadczenia:
-**Zamiast**: "Programista"
-**Napisz**: "Programowałem aplikacje webowe w Python Django, tworzyłem API REST, współpracowałem z zespołem frontend w React, optymalizowałem wydajność baz danych PostgreSQL"
+- [docs/GLOSSARY.md](docs/GLOSSARY.md) — wspólny język: fakt, rola, aplikacja, rewizja, wpis dwujęzyczny
+- [docs/system/architektura.md](docs/system/architektura.md) — moduły i przepływ
+- [docs/system/docker.md](docs/system/docker.md) — obraz, wolumeny, porty
+- [docs/standards/](docs/standards/) — konwencje backendu i frontendu
+- [AGENTS.md](AGENTS.md) — zasady pracy w repo
 
-**AI wygeneruje**:
-- Tytuł: "Full Stack Developer"
-- Bullet pointy:
-  - "Rozwijałem aplikacje webowe wykorzystując Python Django i REST API"
-  - "Współpracowałem z zespołem frontend przy integracji React z backendem"
-  - "Optymalizowałem wydajność baz danych PostgreSQL, poprawiając czas odpowiedzi o 40%"
+## Czego tu nie ma
 
-### Opis umiejętności:
-**Napisz**: "programowanie Python, analiza danych, machine learning, Excel, prezentacje, zarządzanie projektami"
-
-**AI wygeneruje**:
-- **Programowanie**: Python, Machine Learning, Analiza Danych
-- **Narzędzia**: Excel, Jupyter Notebook, Git
-- **Soft Skills**: Zarządzanie Projektami, Prezentacje, Komunikacja
-
-## Bezpieczeństwo
-
-- Klucz API jest przechowywany lokalnie w `ai_config.json`
-- Nie udostępniaj tego pliku publicznie
-- Aplikacja działa lokalnie - poufne dane nie są wysyłane na zewnętrzne serwery
-- Dane wysyłane do Gemini nie zawierają danych osobistych
+Klienta modelu, klucza API, promptów wysyłanych do dostawcy i generowania treści po stronie serwera. Myślenie należy do agenta; ResuAI tylko przechowuje i scala.
