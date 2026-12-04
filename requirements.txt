@@ -8,3 +8,4 @@ langchain-openai
 langchain-community
 pydantic
 mcp
+pytest
