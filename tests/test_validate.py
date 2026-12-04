@@ -1,11 +1,14 @@
-"""Walidator draftu: każdy kod z tabeli błędów odrzuca całość."""
+"""Walidator i kody błędów: każdy wiersz tabeli kontraktu ma asercję."""
 
 import copy
 
 import pytest
 
-from core.db import connect_qualification
-from fixtures.seed import seed_qualification_catalog
+import app as console_module
+from core.db import connect_qualification, init_schema
+from core.errors import MissingRolePrivateError
+from core.merge import compose_application
+from fixtures.seed import seed_personal_profile, seed_qualification_catalog
 from mcp_server import dispatch_tool_call
 
 
@@ -30,9 +33,19 @@ def _valid_draft() -> dict:
 
 @pytest.fixture
 def seeded_home(tmp_path, monkeypatch):
-    monkeypatch.setenv("RESUAI_QUALIFICATION_HOME", str(tmp_path))
+    """Oba katalogi tymczasowe: żaden test nie dotyka prawdziwych wolumenów."""
+    monkeypatch.setenv("RESUAI_QUALIFICATION_HOME", str(tmp_path / "qualifications"))
+    monkeypatch.setenv("RESUAI_PERSONAL_HOME", str(tmp_path / "personal"))
+    init_schema()
     seed_qualification_catalog("bruce_wayne")
+    seed_personal_profile("bruce_wayne")
     return tmp_path
+
+
+@pytest.fixture
+def client(seeded_home):
+    console_module.app.config.update(TESTING=True)
+    return console_module.app.test_client()
 
 
 def _row_count(table_name: str) -> int:
@@ -138,3 +151,69 @@ def test_rejected_draft_leaves_no_rows_behind(seeded_home):
         for table in ("postings", "applications", "cv_versions", "cv_events")
     }
     assert after_dict == before_dict
+
+
+def test_missing_payload_field_reports_the_field_path(seeded_home):
+    draft = _valid_draft()
+    draft["posting_url"] = ""
+
+    envelope = dispatch_tool_call("create_application", draft)
+
+    assert envelope["code"] == "invalid_payload"
+    assert envelope["errors"] == "posting_url"
+
+
+def test_unknown_application_id_is_not_found(seeded_home):
+    envelope = dispatch_tool_call("load_application", {"application_id": "01a2410b-3bd1-7cc2-abcd-da3f994eb2ea"})
+
+    assert envelope["code"] == "application_not_found"
+    assert "01a2410b-3bd1-7cc2-abcd-da3f994eb2ea" in envelope["errors"]
+
+
+def test_role_without_private_row_blocks_composition(seeded_home, client):
+    created = dispatch_tool_call("create_application", _valid_draft())
+    payload = client.get("/api/personal").get_json()
+    payload["role_private_list"] = []
+    client.post("/api/personal/save", json=payload)
+
+    with pytest.raises(MissingRolePrivateError) as error:
+        compose_application(created["application_id"])
+
+    assert error.value.code == "missing_role_private"
+    assert error.value.error_list() == ["r_001"]
+
+
+def test_role_used_by_application_is_refused(client):
+    created = dispatch_tool_call("create_application", _valid_draft())
+
+    response = client.post("/api/role/delete", json={"role_id": "r_001"})
+
+    assert response.status_code == 409
+    errors = response.get_json()["errors"]
+    assert "r_001" in errors
+    assert created["application_id"] in errors
+
+
+def test_fact_used_by_application_is_refused(client):
+    created = dispatch_tool_call("create_application", _valid_draft())
+    payload = client.get("/api/qualification").get_json()
+    payload["role_list"][0]["qualification_list"] = payload["role_list"][0]["qualification_list"][1:]
+
+    response = client.post("/api/qualification/save", json=payload)
+
+    assert response.status_code == 409
+    errors = response.get_json()["errors"]
+    assert "q_001" in errors
+    assert created["application_id"] in errors
+
+
+def test_missing_translation_is_reported_with_field_paths(seeded_home):
+    draft = _valid_draft()
+    draft["language"] = "en"
+    with connect_qualification() as connection, connection:
+        connection.execute("DELETE FROM qualification_translations WHERE qualification_id = 'q_001'")
+
+    envelope = dispatch_tool_call("create_application", draft)
+
+    assert envelope["code"] == "missing_translation"
+    assert "experience[0].qualification_id_list[0]" in envelope["errors"]
