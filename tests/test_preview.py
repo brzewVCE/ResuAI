@@ -46,3 +46,12 @@ def test_token_comparison_rejects_other_values(tmp_path, monkeypatch):
     assert is_valid_preview_token(preview_token()) is True
     assert is_valid_preview_token("nieprawidlowy") is False
     assert is_valid_preview_token("") is False
+
+
+def test_internal_preview_url_uses_container_port(monkeypatch):
+    from core.preview import internal_preview_url
+
+    monkeypatch.setenv("RESUAI_PORT", "5000")
+    monkeypatch.setenv("RESUAI_HOST_PORT", "57321")
+
+    assert "127.0.0.1:5000/cv/" in internal_preview_url("abc")

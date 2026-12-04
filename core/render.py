@@ -8,7 +8,7 @@ from core.application import save_composition, save_render
 from core.db import qualification_home
 from core.errors import RenderError
 from core.merge import compose_application
-from core.preview import preview_url
+from core.preview import internal_preview_url
 
 PDF_DIR_NAME = "pdf"
 READY_SELECTOR = "[data-cv-ready]"
@@ -40,7 +40,7 @@ def render_pdf(application_id: str) -> str:
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch()
             page = browser.new_page()
-            page.goto(preview_url(application_id), wait_until="networkidle")
+            page.goto(internal_preview_url(application_id), wait_until="networkidle")
             page.wait_for_selector(READY_SELECTOR, timeout=READY_TIMEOUT_MS)
             page.pdf(path=str(pdf_path), format="A4", print_background=True)
             browser.close()

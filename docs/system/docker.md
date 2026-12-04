@@ -20,7 +20,7 @@ Dwa obrazy kupiłyby nic: kod jest ten sam, a granica prywatności jest na pozio
 |---|---|---|
 | `RESUAI_QUALIFICATION_HOME` | `~/.local/share/resuai/qualifications` | `resuai.db` i `pdf/` |
 | `RESUAI_PERSONAL_HOME` | `~/.local/share/resuai/personal` | `personal.db` i `uploads/` |
-| `RESUAI_PORT` | losowy | port nasłuchu konsoli w kontenerze |
+| `RESUAI_PORT` | `5000` | port nasłuchu konsoli w kontenerze; z niego korzysta renderer PDF, bo Playwright łączy się z loopbackiem kontenera, nie hosta |
 | `RESUAI_HOST_PORT` | `57321` | port konsoli na hoście; czytany przez compose, nie przez aplikację |
 
 Dwa katalogi zamiast jednego wspólnego, bo tylko jeden z nich wolno montować procesowi MCP. Proces MCP nie dostaje `RESUAI_PERSONAL_HOME`.
