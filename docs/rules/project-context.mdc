@@ -1,0 +1,37 @@
+---
+description: Projekt ResuAI — mapa dokumentacji, który dokument trzyma jakie ustalenia i kiedy go czytać
+alwaysApply: true
+---
+
+Przed zmianą kodu ustal temat zadania i przeczytaj wskazany dokument. Czytaj tylko potrzebną sekcję, nie całość.
+
+| Temat | Dokument |
+|---|---|
+| pojęcia: fakt, rola, tytuł oficjalny i prezentowany, oferta, aplikacja, rewizja | `docs/GLOSSARY.md` |
+| moduły, kto pisze do której bazy, przepływ do PDF, granica prywatności | `docs/system/architektura.md` |
+| narzędzia MCP, kształt payloadu, kody błędów, lokalne ścieżki HTTP | `docs/system/mcp-contract.md` |
+| obraz, dwa wejścia, wolumeny, compose, podłączenie agenta | `docs/system/docker.md` |
+| nazwy identyfikatorów, czasowniki, sufiksy kolekcji, zakazane słowa | `docs/standards/coding/naming.md` |
+| granice modułów, walidacja, UUID v7, UTC, logowanie, `RESUAI_QUALIFICATION_HOME` / `RESUAI_PERSONAL_HOME`, antywzorce | `docs/standards/backend/python-conventions.md` |
+| branch, commit, tytuł PR, opis PR, merge | `docs/process/praca-z-git.md` |
+| uzgodniony projekt przebudowy na MCP, decyzje i ich uzasadnienia | `.github/tasks/AGENT_MCP_REDESIGN.md` |
+| gdzie żyją tickety i specy, etykiety triage, jak czytać glossary i ADR-y | `docs/agents/` |
+
+Który dokument przy jakim pliku:
+
+- `.py` w `core/` → standardy backendu, nazewnictwo, kontrakt MCP przy zmianie payloadu.
+- `.py` w roocie (`app.py`, `mcp_server.py`) → architektura i kontrakt MCP.
+- `frontend/src/` → standardy frontendu (architektura domen, styl, assety) i nazewnictwo. Konsola nie zna SQL-a.
+- `Dockerfile`, `compose.yaml`, `.dockerignore` → docker: wolumeny i wejścia obrazu.
+- `tests/` → architektura (granica prywatności ma tam test kontraktu) i nazewnictwo.
+
+Konwencja projektu: katalogi modułów w liczbie pojedynczej (`core/`, `tests/`), zbiory zasobów w mnogiej (`fixtures/`, `static/uploads/`).
+
+Twarde ograniczenia tego repo:
+
+- `personal.db`, `RESUAI_PERSONAL_HOME` i wolumen `resuai-personal` to dane osobowe użytkownika. Nie czytaj ich, nie wypisuj w logach, nie wklejaj do testów.
+- Proces MCP widzi tylko wolumen `resuai-qualifications` i nie może otwierać `personal.db` — to jest cała granica prywatności.
+- Nie dodawaj kluczy API ani klientów LLM. Myślenie robi agent, nie to repo.
+- Wszystko działa w Dockerze; nie dodawaj kroków instalacji na hoście.
+
+W odpowiedzi podaj dokument i sekcję, których użyłeś. Jeśli `docs/` nie ma w workspace, powiedz to wprost.

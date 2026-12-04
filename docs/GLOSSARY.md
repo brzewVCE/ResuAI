@@ -1,0 +1,81 @@
+# ResuAI
+
+Narzędzie lokalne: agent generuje CV pod konkretną ofertę, ResuAI trzyma kwalifikacje, scala je z danymi osobowymi i zapisuje niezmienny rekord każdej aplikacji.
+
+## Kwalifikacje
+
+**Fakt** (`qualification`, `qualification_id`):
+Atomowe twierdzenie o tym, co zrobiłeś, przypisane do jednej roli. Najmniejsza jednostka, którą agent może wybrać. Agent może fakt wybrać i przeformułować, nie może go wymyślić. Wartość ID ma postać `q_042`.
+_Avoid_: wpis, punkt, bullet, achievement, kwalifikacja (jako nazwa obiektu)
+
+**Rola** (`role`, `role_id`):
+Stanowisko w jednej firmie. Niesie tytuł oficjalny i zbiór faktów. Klucz łączący część agenta z częścią człowieka.
+_Avoid_: pozycja, wpis w doświadczeniu, job
+
+**Tytuł oficjalny** (`title_official`):
+Nazwa stanowiska z umowy albo świadectwa pracy. Niezmienny, jeden na rolę, zawsze w rekordzie aplikacji.
+_Avoid_: prawdziwy tytuł, tytuł z CV
+
+**Tytuł prezentowany** (`title_presented`):
+Nazwa stanowiska pokazana w CV dla danej oferty. Proponuje agent, zatwierdza użytkownik. Nie może być tytułem regulowanym ani podnosić szczebla bez pokrycia w faktach.
+_Avoid_: tytuł docelowy, title
+
+**Umiejętność** (`skill`, `skill_id`):
+Pojedyncza kompetencja z nazwą i tagami. Agent wybiera i grupuje, nie tworzy nowych.
+_Avoid_: kompetencja, technologia, skill
+
+**Projekt** (`project`, `project_id`):
+Opisany projekt z technologiami i tagami. Treść niezmienna, agent wybiera i układa kolejność.
+_Avoid_: portfolio, realizacja
+
+**Wytyczne stylu** (`writing_guidelines`):
+Reguły pisania bulletów, przeniesione ze starych promptów. Agent czyta je przed układaniem CV.
+_Avoid_: prompt, instrukcja
+
+## Oferta i aplikacja
+
+**Oferta** (`posting`, `posting_id`):
+Ogłoszenie o pracę: URL, data zapisu, język, streszczenie wymagań. Treści nie kopiujemy — agent otwiera ofertę sam.
+_Avoid_: ogłoszenie, wakat, job description, JD
+
+**Aplikacja** (`application`, `application_id`):
+Jedno wysłane CV powiązane z jedną ofertą. Rekord niezmienny: czego użyto, w jakim języku, kiedy.
+_Avoid_: podanie, zgłoszenie, wniosek, wysyłka
+
+**Konsola** (`app.py`, UI):
+Lokalna strona do wpisywania danych osobowych, podglądu CV i listy aplikacji. Nie mylić z **Aplikacją** (rekrutacyjną).
+_Avoid_: aplikacja webowa, front, panel
+
+**Rewizja** (`cv_version`, `revision`):
+Kolejna wersja CV w obrębie jednej aplikacji. Poprzednia zostaje, nowa dostaje numer o jeden wyżej.
+_Avoid_: wersja, snapshot, zapis
+
+**Kompozycja** (`merged_cv`):
+Wynik scalenia kwalifikacji wybranych przez agenta z danymi osobowymi. To, co faktycznie poszło do PDF-a.
+_Avoid_: zmergowane CV, final JSON
+
+**Zdarzenie** (`cv_event`):
+Zapis w dzienniku tylko do dopisywania: co, kiedy i przez co zostało zmienione. Źródło odtwarzalności rekordów.
+_Avoid_: log, audit, historia
+
+## Granica prywatności
+
+**Część kwalifikacyjna** (`resuai.db`):
+Wszystko, co agent widzi: fakty, tytuły oficjalne, umiejętności, projekty, tagi.
+_Avoid_: dane publiczne, store agenta
+
+**Profil osobowy** (`personal.db`):
+Wszystko, czego agent nie widzi nigdy: imię, kontakt, zdjęcie, edukacja, certyfikaty, nazwy firm, okresy zatrudnienia, lokalizacje.
+_Avoid_: dane prywatne, PII, dane wrażliwe
+
+**Wolumen kwalifikacji** (`resuai-qualifications`):
+Wolumen Dockera z `resuai.db` i `pdf/`. Zamontowany w konsoli i w kontenerze MCP.
+_Avoid_: wolumen główny, data volume
+
+**Wolumen profilu osobowego** (`resuai-personal`):
+Wolumen Dockera z `personal.db` i `uploads/`. Zamontowany **wyłącznie** w konsoli. Jego brak w kontenerze MCP jest tym, co czyni granicę prywatności fizyczną.
+_Avoid_: wolumen prywatny, PII volume
+
+**Brak tłumaczenia** (`missing_translation`):
+Błąd zwracany, gdy CV w danym języku wymaga pola, którego użytkownik jeszcze nie przetłumaczył. Twardy błąd, nie ostrzeżenie.
+_Avoid_: brakujące pole, warning
