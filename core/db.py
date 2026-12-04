@@ -38,6 +38,41 @@ CREATE TABLE IF NOT EXISTS projects (
     technologies_json TEXT NOT NULL,
     tag_list_json TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS postings (
+    posting_id TEXT PRIMARY KEY,
+    url TEXT NOT NULL,
+    saved_at TEXT NOT NULL,
+    language_code TEXT NOT NULL,
+    posting_summary TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS applications (
+    application_id TEXT PRIMARY KEY,
+    posting_id TEXT NOT NULL REFERENCES postings(posting_id),
+    language_code TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    current_version_id TEXT
+);
+
+CREATE TABLE IF NOT EXISTS cv_versions (
+    cv_version_id TEXT PRIMARY KEY,
+    application_id TEXT NOT NULL REFERENCES applications(application_id),
+    revision INTEGER NOT NULL,
+    cv_draft_json TEXT NOT NULL,
+    merged_cv_json TEXT,
+    pdf_path TEXT,
+    created_at TEXT NOT NULL,
+    UNIQUE (application_id, revision)
+);
+
+CREATE TABLE IF NOT EXISTS cv_events (
+    event_id TEXT PRIMARY KEY,
+    aggregate_id TEXT NOT NULL,
+    type TEXT NOT NULL,
+    body_json TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
 """
 
 

@@ -4,9 +4,11 @@ import json
 
 from mcp.server import MCPServer
 
+from core.application import create_application_record
 from core.catalog import load_qualification_catalog
 from core.errors import ResuaiError
 from core.guidelines import load_writing_guidelines
+from core.validate import validate_cv_draft
 
 MESSAGE_BY_CODE = {
     "invalid_language": "Język spoza listy: dozwolone pl albo en.",
@@ -25,9 +27,32 @@ def _load_qualification_catalog_tool(argument_dict: dict) -> dict:
     return {"status": "ok", **load_qualification_catalog()}
 
 
+def _title_warning_list(cv_draft: dict, catalog: dict) -> list[str]:
+    title_by_role_dict = {
+        role["role_id"]: role["title_official"] for role in catalog["role_list"]
+    }
+    return [
+        "title_presented różni się od title_official"
+        for experience in cv_draft["experience"]
+        if experience["title_presented"] != title_by_role_dict.get(experience["role_id"])
+    ]
+
+
+def _create_application_tool(argument_dict: dict) -> dict:
+    catalog = load_qualification_catalog()
+    validate_cv_draft(argument_dict, catalog)
+    record = create_application_record(argument_dict)
+    return {
+        "status": "ok",
+        **record,
+        "warning_list": _title_warning_list(argument_dict, catalog),
+    }
+
+
 tool_by_name_dict = {
     "load_writing_guidelines": _load_writing_guidelines_tool,
     "load_qualification_catalog": _load_qualification_catalog_tool,
+    "create_application": _create_application_tool,
 }
 
 

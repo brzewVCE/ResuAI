@@ -36,6 +36,7 @@ Każde narzędzie zwraca `status: "ok"` albo `status: "error"`. Błąd nie rzuca
 | `regulated_title` | `title_presented` to tytuł zastrzeżony ustawowo | nazwa tytułu |
 | `seniority_mismatch` | tytuł deklaruje szczebel wyższy niż maksymalny `level` użytych faktów | wymagany i użyty poziom |
 | `missing_translation` | CV w języku, w którym brakuje pola z `personal.db` | lista pól |
+| `invalid_payload` | brak wymaganego pola draftu albo zły typ | ścieżka pola |
 | `invalid_language` | język spoza `pl` / `en` | wartość |
 | `empty_experience` | brak ról albo rola bez faktów | pusta ścieżka |
 | `limit_exceeded` | przekroczony próg z tabeli limitów | nazwa progu |
@@ -55,6 +56,8 @@ max_skill_category_count  = 5
 ```
 
 Walidacja sprawdza limity przed scalaniem z `personal.db`, więc odrzucenie jest tanie. Jedna wartość progu obowiązuje w walidatorze i w wytycznych stylu — nie ma drugiej kopii.
+
+Szczebel deklarowany w `title_presented` czytamy ze słów kluczowych (`junior`, `senior`, `lead`, `kierownik`, `dyrektor` i pokrewne) — mapa `LEVEL_BY_TITLE_KEYWORD` w `core/validate.py`. Tytuł bez słowa szczebla nie deklaruje niczego i nie jest sprawdzany.
 
 ## `load_qualification_catalog()`
 
