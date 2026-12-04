@@ -6,6 +6,7 @@ import { loadApplicationList, loadApplicationPdf, loadCvToken } from "@/domain/a
 import type { ApplicationEntry } from "@/domain/application/model/application";
 import { cell, headCell, loadRecentTable } from "@/domain/application/ui/list.css";
 import { heading, note } from "@/app/shell.css";
+import { Button } from "@/shared/ui/button/Button";
 import { Card } from "@/shared/ui/card/Card";
 
 export function ApplicationListPage(): JSX.Element {
@@ -58,6 +59,7 @@ export function ApplicationListPage(): JSX.Element {
               <th class={headCell}>Język</th>
               <th class={headCell}>Rewizja</th>
               <th class={headCell}>CV</th>
+              <th class={headCell}>PDF</th>
             </tr>
           </thead>
           <tbody>
@@ -71,10 +73,16 @@ export function ApplicationListPage(): JSX.Element {
                   <td class={cell}>{entry.revision}</td>
                   <td class={cell}>
                     <A href={`/cv/${entry.application_id}?t=${token()}`}>Podgląd</A>
-                    {" · "}
-                    <button type="button" onClick={() => downloadPdf(entry)} disabled={isPending(entry.application_id)}>
-                      {isPending(entry.application_id) ? "Generuję…" : "PDF"}
-                    </button>
+                  </td>
+                  <td class={cell}>
+                    <Button
+                      intent="secondary"
+                      size="sm"
+                      onClick={() => downloadPdf(entry)}
+                      disabled={isPending(entry.application_id)}
+                    >
+                      {isPending(entry.application_id) ? "Generuję…" : "Pobierz PDF"}
+                    </Button>
                   </td>
                 </tr>
               )}
