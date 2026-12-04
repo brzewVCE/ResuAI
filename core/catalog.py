@@ -1,0 +1,70 @@
+"""Katalog kwalifikacji: jedyny zbiór danych, który widzi agent."""
+
+import json
+from contextlib import closing
+
+from core.db import connect_qualification
+
+
+def _text_list_to_list(json_text: str) -> list[str]:
+    return json.loads(json_text) if json_text else []
+
+
+def load_qualification_catalog() -> dict:
+    """Role z faktami, umiejętności i projekty. Bez firmy, dat, edukacji i kontaktu."""
+    with closing(connect_qualification()) as connection:
+        role_row_list = connection.execute(
+            "SELECT role_id, title_official, seniority_level FROM roles ORDER BY sort_order"
+        ).fetchall()
+        qualification_row_list = connection.execute(
+            "SELECT qualification_id, role_id, text_pl, tag_list_json, level"
+            " FROM qualifications ORDER BY level DESC, qualification_id"
+        ).fetchall()
+        skill_row_list = connection.execute(
+            "SELECT skill_id, name, tag_list_json FROM skills ORDER BY skill_id"
+        ).fetchall()
+        project_row_list = connection.execute(
+            "SELECT project_id, title, text_pl, technologies_json, tag_list_json"
+            " FROM projects ORDER BY project_id"
+        ).fetchall()
+
+    qualification_by_role_dict: dict[str, list[dict]] = {}
+    for row in qualification_row_list:
+        qualification_by_role_dict.setdefault(row["role_id"], []).append(
+            {
+                "qualification_id": row["qualification_id"],
+                "text": row["text_pl"],
+                "tag_list": _text_list_to_list(row["tag_list_json"]),
+                "level": row["level"],
+            }
+        )
+
+    return {
+        "role_list": [
+            {
+                "role_id": row["role_id"],
+                "title_official": row["title_official"],
+                "seniority_level": row["seniority_level"],
+                "qualification_list": qualification_by_role_dict.get(row["role_id"], []),
+            }
+            for row in role_row_list
+        ],
+        "skill_list": [
+            {
+                "skill_id": row["skill_id"],
+                "name": row["name"],
+                "tag_list": _text_list_to_list(row["tag_list_json"]),
+            }
+            for row in skill_row_list
+        ],
+        "project_list": [
+            {
+                "project_id": row["project_id"],
+                "title": row["title"],
+                "text": row["text_pl"],
+                "technologies": _text_list_to_list(row["technologies_json"]),
+                "tag_list": _text_list_to_list(row["tag_list_json"]),
+            }
+            for row in project_row_list
+        ],
+    }

@@ -1,0 +1,74 @@
+"""Dane startowe z fixtures/. Uruchamiane świadomie, nigdy automatycznie przy starcie."""
+
+import json
+from contextlib import closing
+from datetime import UTC, datetime
+from pathlib import Path
+
+from core.db import connect_qualification, init_schema
+
+FIXTURE_DIR = Path(__file__).parent
+
+
+def _now() -> str:
+    return datetime.now(UTC).isoformat()
+
+
+def seed_qualification_catalog(fixture_name: str) -> None:
+    """Wgrywa role, fakty, umiejętności i projekty z fixtures/<nazwa>/resuai.json."""
+    catalog = json.loads((FIXTURE_DIR / fixture_name / "resuai.json").read_text(encoding="utf-8"))
+    init_schema()
+
+    with closing(connect_qualification()) as connection, connection:
+        for role in catalog["role_list"]:
+            connection.execute(
+                "INSERT OR REPLACE INTO roles (role_id, title_official, seniority_level, sort_order, created_at)"
+                " VALUES (?, ?, ?, ?, ?)",
+                (
+                    role["role_id"],
+                    role["title_official"],
+                    role["seniority_level"],
+                    role["sort_order"],
+                    _now(),
+                ),
+            )
+            for qualification in role["qualification_list"]:
+                connection.execute(
+                    "INSERT OR REPLACE INTO qualifications"
+                    " (qualification_id, role_id, text_pl, tag_list_json, level, created_at)"
+                    " VALUES (?, ?, ?, ?, ?, ?)",
+                    (
+                        qualification["qualification_id"],
+                        role["role_id"],
+                        qualification["text"],
+                        json.dumps(qualification["tag_list"], ensure_ascii=False),
+                        qualification["level"],
+                        _now(),
+                    ),
+                )
+
+        for skill in catalog["skill_list"]:
+            connection.execute(
+                "INSERT OR REPLACE INTO skills (skill_id, name, tag_list_json) VALUES (?, ?, ?)",
+                (skill["skill_id"], skill["name"], json.dumps(skill["tag_list"], ensure_ascii=False)),
+            )
+
+        for project in catalog["project_list"]:
+            connection.execute(
+                "INSERT OR REPLACE INTO projects"
+                " (project_id, title, text_pl, technologies_json, tag_list_json)"
+                " VALUES (?, ?, ?, ?, ?)",
+                (
+                    project["project_id"],
+                    project["title"],
+                    project["text"],
+                    json.dumps(project["technologies"], ensure_ascii=False),
+                    json.dumps(project["tag_list"], ensure_ascii=False),
+                ),
+            )
+
+
+if __name__ == "__main__":
+    import sys
+
+    seed_qualification_catalog(sys.argv[1] if len(sys.argv) > 1 else "bruce_wayne")

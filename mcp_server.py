@@ -4,6 +4,7 @@ import json
 
 from mcp.server import MCPServer
 
+from core.catalog import load_qualification_catalog
 from core.errors import ResuaiError
 from core.guidelines import load_writing_guidelines
 
@@ -20,8 +21,13 @@ def _load_writing_guidelines_tool(argument_dict: dict) -> dict:
     }
 
 
+def _load_qualification_catalog_tool(argument_dict: dict) -> dict:
+    return {"status": "ok", **load_qualification_catalog()}
+
+
 tool_by_name_dict = {
     "load_writing_guidelines": _load_writing_guidelines_tool,
+    "load_qualification_catalog": _load_qualification_catalog_tool,
 }
 
 

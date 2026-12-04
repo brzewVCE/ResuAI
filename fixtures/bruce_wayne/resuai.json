@@ -1,0 +1,74 @@
+{
+  "role_list": [
+    {
+      "role_id": "r_001",
+      "title_official": "Backend Developer",
+      "seniority_level": 2,
+      "sort_order": 1,
+      "qualification_list": [
+        {
+          "qualification_id": "q_001",
+          "text": "Wdrożył potok CI/CD skracając czas wdrożenia z 45 do 6 minut",
+          "tag_list": ["devops", "ci"],
+          "level": 3
+        },
+        {
+          "qualification_id": "q_002",
+          "text": "Przepisał moduł rozliczeń na asynchroniczny, redukując czas odpowiedzi API z 900 do 180 ms",
+          "tag_list": ["backend", "performance"],
+          "level": 2
+        },
+        {
+          "qualification_id": "q_003",
+          "text": "Utrzymywał bazę PostgreSQL o rozmiarze 400 GB i wprowadził procedurę odtwarzania po awarii",
+          "tag_list": ["database", "postgres"],
+          "level": 2
+        }
+      ]
+    },
+    {
+      "role_id": "r_002",
+      "title_official": "Systems Analyst",
+      "seniority_level": 1,
+      "sort_order": 2,
+      "qualification_list": [
+        {
+          "qualification_id": "q_004",
+          "text": "Opisał 40 procesów biznesowych w formie diagramów i skrócił czas wdrożenia nowych osób o połowę",
+          "tag_list": ["analysis", "documentation"],
+          "level": 1
+        },
+        {
+          "qualification_id": "q_005",
+          "text": "Zaprojektowa\u0142 integracj\u0119 z systemem ksi\u0119gowym, kt\u00f3ra wyeliminowa\u0142a r\u0119czne przepisywanie 2 000 faktur miesi\u0119cznie",
+          "tag_list": ["integration", "automation"],
+          "level": 2
+        }
+      ]
+    }
+  ],
+  "skill_list": [
+    { "skill_id": "s_001", "name": "Python", "tag_list": ["backend"] },
+    { "skill_id": "s_002", "name": "PostgreSQL", "tag_list": ["database"] },
+    { "skill_id": "s_003", "name": "Docker", "tag_list": ["devops"] },
+    { "skill_id": "s_004", "name": "SQL", "tag_list": ["database"] },
+    { "skill_id": "s_005", "name": "REST API", "tag_list": ["backend"] },
+    { "skill_id": "s_006", "name": "Git", "tag_list": ["devops"] }
+  ],
+  "project_list": [
+    {
+      "project_id": "p_001",
+      "title": "System rozliczeń",
+      "text": "Serwis rozliczeniowy obsługujący 30 000 transakcji dziennie, z kolejką i raportowaniem.",
+      "technologies": ["Python", "PostgreSQL", "Docker"],
+      "tag_list": ["backend", "billing"]
+    },
+    {
+      "project_id": "p_002",
+      "title": "Migracja danych klientów",
+      "text": "Migracja 1,2 mln rekordów z arkuszy do bazy relacyjnej bez przestoju.",
+      "technologies": ["Python", "SQL"],
+      "tag_list": ["data", "migration"]
+    }
+  ]
+}

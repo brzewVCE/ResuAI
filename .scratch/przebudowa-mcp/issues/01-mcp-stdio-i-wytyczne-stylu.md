@@ -4,7 +4,7 @@
 
 **Blocked by:** brak — można startować od razu
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] `docker compose build` i jedno polecenie uruchamia MCP po stdio; realny klient agenta widzi narzędzie i dostaje treść reguł
 - [ ] treść PL i EN leży w `core/writing_guidelines/{pl,en}.md` jako kopia ze `static/prompts/*_{pl,en}.txt`, nie jako odwołanie do starych plików
@@ -18,3 +18,5 @@
 - Round-trip po stdio sprawdzony realnym klientem MCP: narzędzie widoczne, `ok` z treścią EN, `invalid_language` z polskim komunikatem. To nie jest test w `tests/` — szew stdio nie był umówiony.
 - `Dockerfile`, `compose.yaml`, `.dockerignore` **napisane, ale nie zbudowane**: w tej sesji nie ma Dockera. Punkt „`docker compose build` + realny klient” zostaje otwarty do sprawdzenia na twojej maszynie.
 - Poprawki w dokumentach przy okazji: `docker.md` przestał twierdzić, że `.dockerignore` wycina `fixtures/` (seed by wtedy nie działał) i że healthcheck jest w compose (route `/api/health` powstaje dopiero w 09). `AGENTS.md`: zdanie o braku `tests/` zastąpione regułą uruchamiania testów.
+- 2026-04-02: domknięte. Autor zbudował obraz (`docker compose build`, 266 s) i uruchomił testy w kontenerze: `5 passed`. Zdjęta blokada z 02.
+- Pozostaje po stronie autora, poza kryteriami: podmiana tagu obrazu bazowego, jeśli `v1.49.0-noble` przestanie istnieć.
