@@ -3,7 +3,8 @@ import { A, Route, Router } from "@solidjs/router";
 
 import { ApplicationListPage, CvPage } from "@/domain/application";
 import { ProfilePage } from "@/domain/personal";
-import { main, navigation, shell } from "@/app/shell.css";
+import { QualificationPage } from "@/domain/qualification";
+import { editorStack, main, navigation, shell } from "@/app/shell.css";
 
 const Shell: Component<{ children?: unknown }> = (props) => (
   <div class={shell}>
@@ -17,9 +18,16 @@ const Shell: Component<{ children?: unknown }> = (props) => (
   </div>
 );
 
+const EditorPage: Component = () => (
+  <div class={editorStack}>
+    <ProfilePage />
+    <QualificationPage />
+  </div>
+);
+
 export const App: Component = () => (
   <Router root={Shell}>
-    <Route path="/" component={ProfilePage} />
+    <Route path="/" component={EditorPage} />
     <Route path="/applications" component={ApplicationListPage} />
     <Route path="/cv/:applicationId" component={CvPage} />
   </Router>

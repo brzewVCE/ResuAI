@@ -36,3 +36,8 @@ export const note = style({
   fontSize: vars.font.size.sm,
   color: vars.color.text.secondary,
 });
+
+export const editorStack = style({
+  display: "grid",
+  gap: space.lg,
+});

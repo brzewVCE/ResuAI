@@ -22,7 +22,7 @@ import core.preview as preview
 from core.errors import InvalidPayloadError, ResuaiError, RoleInUseError
 from core.merge import compose_application
 from core.application import application_id_list_using_role, find_application_for_console_list
-from core.catalog import create_role, delete_role
+from core.catalog import create_role, delete_role, load_qualification_catalog, save_qualification_catalog
 from core.db import connect_personal, init_schema, personal_home
 from core.personal import (
     create_role_private,
@@ -302,6 +302,18 @@ def api_personal():
 def api_personal_save():
     save_personal_profile(request.get_json(silent=True) or {})
     return jsonify(load_personal_profile())
+
+
+@app.route('/api/qualification')
+def api_qualification():
+    """To samo, co czyta agent — dzięki temu edytor nie ma drugiego modelu danych."""
+    return jsonify(load_qualification_catalog())
+
+
+@app.route('/api/qualification/save', methods=['POST'])
+def api_qualification_save():
+    save_qualification_catalog(request.get_json(silent=True) or {})
+    return jsonify(load_qualification_catalog())
 
 
 @app.route('/api/role/create', methods=['POST'])

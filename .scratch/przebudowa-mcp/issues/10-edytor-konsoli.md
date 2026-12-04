@@ -4,13 +4,13 @@
 
 **Blocked by:** 04, 05
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] `/` w SPA pokazuje formularze profilu i kwalifikacji wypełnione stanem z `GET /api/personal` i `GET /api/qualification`
-- [ ] `POST /api/personal/save` i `POST /api/qualification/save` zapisują i walidują; zły kształt → 400 w formacie `problem+json` z `errors` domenowymi, bez SQL-a w route
-- [ ] `POST /api/photo/upload` przyjmuje `png`/`jpg`/`webp`, odrzuca inne rozszerzenia i plik powyżej limitu; zdjęcie jest serwowane z wolumenu, nie z bundla
-- [ ] edycja faktu w konsoli jest widoczna w `load_qualification_catalog()` bez restartu procesu MCP
-- [ ] `/applications` pokazuje firmę, tytuł prezentowany, datę i link do PDF; dodana trasa `GET /api/health` włącza healthcheck z `compose.yaml`
+- [x] `/` w SPA pokazuje formularze profilu i kwalifikacji wypełnione stanem z `GET /api/personal` i `GET /api/qualification`
+- [x] `POST /api/personal/save` i `POST /api/qualification/save` zapisują i walidują; zły kształt → 400 w formacie `problem+json` z `errors` domenowymi, bez SQL-a w route
+- [x] `POST /api/photo/upload` przyjmuje `png`/`jpg`/`webp`, odrzuca inne rozszerzenia i plik powyżej limitu; zdjęcie jest serwowane z wolumenu, nie z bundla
+- [x] edycja faktu w konsoli jest widoczna w `load_qualification_catalog()` bez restartu procesu MCP
+- [x] `/applications` pokazuje firmę, tytuł prezentowany, datę i link do PDF; dodana trasa `GET /api/health` włącza healthcheck z `compose.yaml`
 
 ## Comments
 
@@ -19,3 +19,6 @@
 - Zostało w tym tickecie: **edytor kwalifikacji** (`GET/POST /api/qualification`: role, fakty, umiejętności, projekty) oraz **serwowanie zdjęcia** przez `GET /api/photo/...?t=`. Formularz profilu już edytuje `role_private`, więc firmy i okresy da się ustawić z GUI.
 - Weryfikacja: `pytest` 55 zielonych, `tsc --noEmit` czysty, `vite build` przechodzi (50 kB JS, 10 kB CSS).
 - Uwaga dla recenzenta: `find_application_for_console_list` czyta `personal.db` i `resuai.db` w jednym miejscu — to jedyna funkcja w `core/` poza `merge` z takim dostępem, wołana wyłącznie z konsoli.
+- Dokończone: edytor kwalifikacji `GET /api/qualification` i `POST /api/qualification/save` (role z faktami, umiejętności, projekty; puste ID → UUID v7 od serwera, `created_at` zachowany), serwowanie zdjęcia `GET /api/photo?t=`, SPA: `domain/qualification/` (model, api, ui) i strona `/` składająca profil + kwalifikacje.
+- Ochrona niezmiennego rekordu: zapis katalogu odrzuca usunięcie roli, faktu, umiejętności lub projektu wskazanego przez zapisaną aplikację (`qualification_in_use`, 409, `errors` = brakujące ID + ID aplikacji). Ten sam mechanizm blokuje usunięcie roli z profilu (`role_in_use`).
+- Weryfikacja: `pytest` 88 zielonych, `tsc --noEmit` czysty, `vite build` przechodzi.

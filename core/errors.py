@@ -153,3 +153,17 @@ class RoleInUseError(ConflictError):
 
     def error_list(self) -> list[str]:
         return [self.role_id, *self.application_id_list]
+
+
+class QualificationInUseError(ConflictError):
+    """Wpis katalogu jest wskazany przez zapisaną aplikację — kasowanie złamałoby rekord."""
+
+    code = "qualification_in_use"
+
+    def __init__(self, missing_id_list: list[str], application_id_list: list[str]) -> None:
+        super().__init__(f"catalog entries in use: {missing_id_list}")
+        self.missing_id_list = missing_id_list
+        self.application_id_list = application_id_list
+
+    def error_list(self) -> list[str]:
+        return [*self.missing_id_list, *self.application_id_list]

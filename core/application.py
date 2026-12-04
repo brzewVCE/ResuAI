@@ -256,12 +256,33 @@ def find_application_for_console_list() -> list[dict]:
     ]
 
 
+def _add_reference(reference_dict: dict, identifier, application_id: str) -> None:
+    if not isinstance(identifier, str) or not identifier:
+        return
+    reference_dict.setdefault(identifier, set()).add(application_id)
+
+
+def catalog_reference_dict() -> dict[str, dict[str, set[str]]]:
+    """Co zapisane aplikacje wskazują w katalogu: identyfikator → aplikacje, które go użyły."""
+    reference_dict = {"role_id": {}, "qualification_id": {}, "skill_id": {}, "project_id": {}}
+    with closing(connect_qualification()) as connection:
+        row_list = connection.execute("SELECT application_id, cv_draft_json FROM cv_versions").fetchall()
+
+    for row in row_list:
+        draft = json.loads(row["cv_draft_json"])
+        for experience in draft.get("experience", []):
+            _add_reference(reference_dict["role_id"], experience.get("role_id"), row["application_id"])
+            for qualification_id in experience.get("qualification_id_list", []):
+                _add_reference(reference_dict["qualification_id"], qualification_id, row["application_id"])
+        for category in draft.get("skill_category_list", []):
+            for skill_id in category.get("skill_id_list", []):
+                _add_reference(reference_dict["skill_id"], skill_id, row["application_id"])
+        for project_id in draft.get("project_id_list", []):
+            _add_reference(reference_dict["project_id"], project_id, row["application_id"])
+
+    return reference_dict
+
+
 def application_id_list_using_role(role_id: str) -> list[str]:
     """Aplikacje, których zapisany draft wskazuje na rolę. Rekord jest niezmienny, więc blokują kasowanie."""
-    application_id_set: set[str] = set()
-    with closing(connect_qualification()) as connection:
-        for row in connection.execute("SELECT application_id, cv_draft_json FROM cv_versions"):
-            draft = json.loads(row["cv_draft_json"])
-            if any(experience.get("role_id") == role_id for experience in draft.get("experience", [])):
-                application_id_set.add(row["application_id"])
-    return sorted(application_id_set)
+    return sorted(catalog_reference_dict()["role_id"].get(role_id, set()))
