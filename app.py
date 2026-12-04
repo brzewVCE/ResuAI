@@ -22,7 +22,7 @@ import core.preview as preview
 from core.errors import ResuaiError
 from core.merge import compose_application
 from core.application import find_application_for_console_list
-from core.db import connect_personal, personal_home
+from core.db import connect_personal, init_schema, personal_home
 from core.personal import load_personal_profile, save_personal_profile
 from core.render import render_pdf
 
@@ -991,6 +991,7 @@ def api_guide(language):
 
 
 if __name__ == '__main__':
+    init_schema()
     os.makedirs(uploads_folder(), exist_ok=True)
 
     # Stara warstwa AI nie może blokować startu konsoli: /app jest tylko do odczytu,

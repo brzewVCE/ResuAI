@@ -169,11 +169,21 @@ def _ensure_additive_column(connection: sqlite3.Connection) -> None:
         connection.execute("UPDATE education SET degree_pl = degree WHERE degree_pl IS NULL")
 
 
-def init_schema() -> None:
-    """Tworzy schemat w obu bazach. Bez migracji: nowe tabele i kolumny przy pierwszym użyciu."""
+def init_qualification_schema() -> None:
+    """Schemat bazy kwalifikacyjnej. Proces MCP woła tylko to — nigdy nie dotyka personal.db."""
     with closing(connect_qualification()) as connection, connection:
         connection.executescript(SCHEMA_SQL)
+
+
+def init_personal_schema() -> None:
+    """Schemat profilu osobowego. Wołane wyłącznie z konsoli i seeda."""
     with closing(connect_personal()) as connection, connection:
         connection.executescript(PERSONAL_SCHEMA_SQL)
         _ensure_additive_column(connection)
+
+
+def init_schema() -> None:
+    """Oba schematy. Bez migracji: nowe tabele i kolumny przy pierwszym użyciu."""
+    init_qualification_schema()
+    init_personal_schema()
 

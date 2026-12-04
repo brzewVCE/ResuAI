@@ -11,6 +11,7 @@ from core.application import (
     load_application,
 )
 from core.catalog import load_qualification_catalog
+from core.db import init_qualification_schema
 from core.errors import ResuaiError
 from core.guidelines import load_writing_guidelines
 from core.preview import preview_url
@@ -115,6 +116,8 @@ def load_writing_guidelines_tool(language: str) -> str:
 
 
 def main() -> None:
+    # Tylko schemat kwalifikacji: kontener MCP nie może nawet utworzyć personal.db.
+    init_qualification_schema()
     mcp_server.run("stdio")
 
 

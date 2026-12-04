@@ -102,8 +102,9 @@ Wymagania budowy:
 ```bash
 docker compose build
 docker compose up -d console
-docker compose exec console python -c "from core.db import init_schema; init_schema()"
 ```
+
+Schemat powstaje sam: konsola woła `init_schema()` przy starcie, proces MCP woła wyłącznie `init_qualification_schema()` — dlatego kontener MCP nigdy nie utworzy `personal.db`, nawet pustego.
 
 Pierwsze uruchomienie bez wolumenów tworzy puste bazy. Dane startowe z `fixtures/` wgrywa się świadomie:
 

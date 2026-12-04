@@ -40,3 +40,15 @@ def test_existing_education_gets_degree_columns_and_backfill(tmp_path, monkeypat
 
     assert {"degree_pl", "degree_en"} <= column_name_set
     assert degree_pl == "Magister informatyki"
+
+
+def test_qualification_schema_does_not_create_personal_database(tmp_path, monkeypatch):
+    from core.db import init_qualification_schema
+
+    monkeypatch.setenv("RESUAI_QUALIFICATION_HOME", str(tmp_path / "q"))
+    monkeypatch.setenv("RESUAI_PERSONAL_HOME", str(tmp_path / "p"))
+
+    init_qualification_schema()
+
+    assert (tmp_path / "q" / "resuai.db").is_file()
+    assert not (tmp_path / "p").exists()
