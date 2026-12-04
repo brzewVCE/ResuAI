@@ -52,7 +52,14 @@ def _send_console_file(frontend_path: str):
     if file_path is None:
         return jsonify({"detail": "Not found"}), 404
 
-    return send_file(file_path)
+    response = send_file(file_path)
+    # `index.html` nie może się cache'ować: inaczej przeglądarka trzyma stary build SPA,
+    # który wskazuje na nieistniejące już pliki z hashem w nazwie.
+    if file_path.name == spa_console.INDEX_NAME:
+        response.headers["Cache-Control"] = "no-store, must-revalidate"
+    else:
+        response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+    return response
 
 
 @app.route('/')

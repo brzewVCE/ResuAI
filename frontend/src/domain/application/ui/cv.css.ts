@@ -62,3 +62,18 @@ export const status = style({
   fontSize: vars.font.size.sm,
   color: vars.color.text.secondary,
 });
+
+export const printActionBar = style({
+  display: "flex",
+  gap: space.sm,
+  alignItems: "center",
+  padding: `${space.sm} ${space.lg}`,
+  background: vars.color.bg.surface,
+  borderBottom: `1px solid ${vars.color.border.default}`,
+  fontSize: vars.font.size.sm,
+  "@media": {
+    print: {
+      display: "none",
+    },
+  },
+});

@@ -44,3 +44,29 @@ def test_find_spa_dir_returns_none_without_build(tmp_path, monkeypatch):
     monkeypatch.setattr(spa, "SPA_DIR_CANDIDATE_LIST", (tmp_path / "empty",))
 
     assert find_spa_dir() is None
+
+
+def test_index_html_is_never_cached(tmp_path, monkeypatch):
+    import app as console_module
+    import spa as spa_console
+
+    spa_dir = _make_spa(tmp_path / "dist")
+    monkeypatch.setattr(spa_console, "find_spa_dir", lambda: spa_dir)
+
+    response = console_module.app.test_client().get("/")
+
+    assert response.status_code == 200
+    assert "no-store" in response.headers["Cache-Control"]
+
+
+def test_hashed_asset_is_cached_forever(tmp_path, monkeypatch):
+    import app as console_module
+    import spa as spa_console
+
+    spa_dir = _make_spa(tmp_path / "dist")
+    monkeypatch.setattr(spa_console, "find_spa_dir", lambda: spa_dir)
+
+    response = console_module.app.test_client().get("/assets/index-abc.js")
+
+    assert response.status_code == 200
+    assert "immutable" in response.headers["Cache-Control"]
