@@ -121,24 +121,27 @@ Sukces:
   "cv_version_id": "0193f2d1-...",
   "revision": 1,
   "preview_url": "http://127.0.0.1:57321/cv/0193f2d0-...?t=...",
-  "pdf_path": "/data/pdf/2025-03-14-acme.pdf",
   "warning_list": ["title_presented różni się od title_official"]
 }
 ```
 
 Ostrzeżenie nie blokuje zapisu i nie zmienia statusu na `error`.
 
+**Bez `pdf_path`.** PDF powstaje z kompozycji, a kompozycja wymaga `personal.db`, którego proces MCP nie ma zamontowanego. Render robi konsola: `POST /api/pdf/{application_id}` zapisuje plik w `/data/pdf/` i dopiero wtedy `pdf_path` pojawia się w `find_application_list` i `load_application`.
+
 ## `create_cv_revision(application_id)`
 
-Ponowny render istniejącej aplikacji po uzupełnieniu danych osobowych albo po poprawkach. Wejście: `application_id`. Wyjście jak w `create_application`, z `revision` o jeden wyższym. Poprzednia rewizja zostaje nietknięta.
+Ponowny render istniejącej aplikacji po uzupełnieniu danych osobowych albo po poprawkach. Wejście: `application_id`. Wyjście: `application_id`, `cv_version_id`, `revision` o jeden wyższy, `preview_url`. Poprzednia rewizja zostaje nietknięta; PDF dla nowej rewizji robi konsola tym samym `POST /api/pdf/{application_id}`.
 
-## `find_application_list(company_name?)`
+## `find_application_list()`
 
-Wyjście: `{"status":"ok","application_list":[{ "application_id", "company_name", "title_presented", "saved_at", "language_code", "pdf_path", "posting_url" }]}`. Filtrowanie po firmie robi serwer — agent nazwy firmy nie zna, użytkownik zna.
+Wyjście: `{"status":"ok","application_list":[{ "application_id", "title_presented", "saved_at", "language_code", "revision", "pdf_path", "posting_url" }]}`.
+
+**Bez nazwy firmy i bez filtrowania po firmie.** Firma leży w `personal.db`, którego proces MCP nie ma zamontowanego, więc nie może jej ani zwrócić, ani po niej filtrować. Lista z firmą i wyszukiwaniem jest w konsoli: `GET /api/application`.
 
 ## `load_application(application_id)`
 
-Wyjście: `cv_draft` w kształcie wejścia `create_application`, `merged_cv`, ścieżka PDF, `revision` oraz `diff` względem obecnego stanu bazy:
+Wyjście: `cv_draft` w kształcie wejścia `create_application`, `language_code`, `revision`, `pdf_path` oraz `diff` względem obecnego stanu bazy. **Bez `merged_cv`** — kompozycja zawiera dane osobowe, więc powstaje wyłącznie w konsoli. `diff`:
 
 ```json
 {

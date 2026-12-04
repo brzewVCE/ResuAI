@@ -85,3 +85,145 @@ def load_application_record(application_id: str) -> dict:
         "revision": version_row["revision"],
         "cv_draft": json.loads(version_row["cv_draft_json"]),
     }
+
+
+def save_composition(cv_version_id: str, composition: dict) -> None:
+    """Zapisuje kompozycję dla istniejącej rewizji — to, co faktycznie poszło do PDF-a."""
+    with closing(connect_qualification()) as connection, connection:
+        connection.execute(
+            "UPDATE cv_versions SET merged_cv_json = ? WHERE cv_version_id = ?",
+            (json.dumps(composition, ensure_ascii=False), cv_version_id),
+        )
+
+
+def find_application_list() -> list[dict]:
+    """Lista aplikacji: bez nazwy firmy, bo firma jest w personal.db, którego MCP nie widzi."""
+    with closing(connect_qualification()) as connection:
+        row_list = connection.execute(
+            "SELECT a.application_id, a.language_code, p.url AS posting_url, p.saved_at,"
+            " v.revision, v.pdf_path, v.cv_draft_json"
+            " FROM applications a"
+            " JOIN postings p ON p.posting_id = a.posting_id"
+            " JOIN cv_versions v ON v.application_id = a.application_id"
+            " ORDER BY p.saved_at DESC, v.revision DESC"
+        ).fetchall()
+
+    return [
+        {
+            "application_id": row["application_id"],
+            "title_presented": json.loads(row["cv_draft_json"])["experience"][0]["title_presented"],
+            "saved_at": row["saved_at"],
+            "language_code": row["language_code"],
+            "revision": row["revision"],
+            "pdf_path": row["pdf_path"],
+            "posting_url": row["posting_url"],
+        }
+        for row in row_list
+    ]
+
+
+def _stored_fact_list(composition_json: str | None) -> list[dict]:
+    if not composition_json:
+        return []
+    composition = json.loads(composition_json)
+    return [
+        qualification
+        for experience in composition.get("experience_list", [])
+        for qualification in experience.get("qualification_list", [])
+    ]
+
+
+def _diff_fact(stored_fact_list: list[dict], current_text_by_id_dict: dict[str, str]) -> dict:
+    removed_fact_list = []
+    changed_fact_list = []
+    for stored_fact in stored_fact_list:
+        qualification_id = stored_fact["qualification_id"]
+        text_now = current_text_by_id_dict.get(qualification_id)
+        if text_now is None:
+            removed_fact_list.append(
+                {"qualification_id": qualification_id, "text": stored_fact["text"]}
+            )
+        elif text_now != stored_fact["text"]:
+            changed_fact_list.append(
+                {
+                    "qualification_id": qualification_id,
+                    "text_then": stored_fact["text"],
+                    "text_now": text_now,
+                }
+            )
+    return {"removed_fact_list": removed_fact_list, "changed_fact_list": changed_fact_list}
+
+
+def load_application(application_id: str) -> dict:
+    """Zapisany draft, ścieżka PDF i różnica względem obecnego stanu bazy."""
+    record = load_application_record(application_id)
+    with closing(connect_qualification()) as connection:
+        version_row = connection.execute(
+            "SELECT merged_cv_json, pdf_path FROM cv_versions WHERE cv_version_id = ?",
+            (record["cv_version_id"],),
+        ).fetchone()
+        current_text_by_id_dict = {
+            row["qualification_id"]: row["text_pl"]
+            for row in connection.execute("SELECT qualification_id, text_pl FROM qualifications")
+        }
+
+    diff = _diff_fact(_stored_fact_list(version_row["merged_cv_json"]), current_text_by_id_dict)
+    return {
+        "application_id": application_id,
+        "revision": record["revision"],
+        "language_code": record["cv_draft"]["language"],
+        "cv_draft": record["cv_draft"],
+        "pdf_path": version_row["pdf_path"],
+        **diff,
+    }
+
+
+def create_cv_revision(application_id: str) -> dict:
+    """Nowa rewizja istniejącej aplikacji. Poprzedni wiersz zostaje nietknięty."""
+    record = load_application_record(application_id)
+    next_revision = record["revision"] + 1
+    cv_version_id = new_id()
+    created_at = _now()
+
+    with closing(connect_qualification()) as connection, connection:
+        connection.execute(
+            "INSERT INTO cv_versions (cv_version_id, application_id, revision, cv_draft_json, created_at)"
+            " VALUES (?, ?, ?, ?, ?)",
+            (
+                cv_version_id,
+                application_id,
+                next_revision,
+                json.dumps(record["cv_draft"], ensure_ascii=False, sort_keys=True),
+                created_at,
+            ),
+        )
+        connection.execute(
+            "INSERT INTO cv_events (event_id, aggregate_id, type, body_json, created_at)"
+            " VALUES (?, ?, ?, ?, ?)",
+            (
+                new_id(),
+                application_id,
+                EVENT_TYPE_LIST[1],
+                json.dumps({"cv_version_id": cv_version_id, "revision": next_revision}),
+                created_at,
+            ),
+        )
+        connection.execute(
+            "UPDATE applications SET current_version_id = ? WHERE application_id = ?",
+            (cv_version_id, application_id),
+        )
+
+    return {
+        "application_id": application_id,
+        "cv_version_id": cv_version_id,
+        "revision": next_revision,
+    }
+
+
+def save_render(cv_version_id: str, pdf_path: str) -> None:
+    """Dopisuje ścieżkę PDF do istniejącej rewizji. Rendering należy do konsoli."""
+    with closing(connect_qualification()) as connection, connection:
+        connection.execute(
+            "UPDATE cv_versions SET pdf_path = ? WHERE cv_version_id = ?",
+            (pdf_path, cv_version_id),
+        )

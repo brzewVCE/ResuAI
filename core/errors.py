@@ -27,6 +27,18 @@ class NotFoundError(ResuaiError):
     status = 404
 
 
+class RenderError(ResuaiError):
+    code = "render_failed"
+    status = 500
+
+    def __init__(self, detail: str) -> None:
+        super().__init__(f"render failed: {detail}")
+        self.detail = detail
+
+    def error_list(self) -> list[str]:
+        return [self.detail]
+
+
 class InvalidLanguageError(ValidationError):
     code = "invalid_language"
 

@@ -4,7 +4,12 @@ import json
 
 from mcp.server import MCPServer
 
-from core.application import create_application_record
+from core.application import (
+    create_application_record,
+    create_cv_revision,
+    find_application_list,
+    load_application,
+)
 from core.catalog import load_qualification_catalog
 from core.errors import ResuaiError
 from core.guidelines import load_writing_guidelines
@@ -53,10 +58,32 @@ def _create_application_tool(argument_dict: dict) -> dict:
     }
 
 
+def _find_application_list_tool(argument_dict: dict) -> dict:
+    return {"status": "ok", "application_list": find_application_list()}
+
+
+def _load_application_tool(argument_dict: dict) -> dict:
+    return {"status": "ok", **load_application(argument_dict.get("application_id", ""))}
+
+
+def _create_cv_revision_tool(argument_dict: dict) -> dict:
+    record = create_cv_revision(argument_dict.get("application_id", ""))
+    return {
+        "status": "ok",
+        "application_id": record["application_id"],
+        "cv_version_id": record["cv_version_id"],
+        "revision": record["revision"],
+        "preview_url": preview_url(record["application_id"]),
+    }
+
+
 tool_by_name_dict = {
     "load_writing_guidelines": _load_writing_guidelines_tool,
     "load_qualification_catalog": _load_qualification_catalog_tool,
     "create_application": _create_application_tool,
+    "find_application_list": _find_application_list_tool,
+    "load_application": _load_application_tool,
+    "create_cv_revision": _create_cv_revision_tool,
 }
 
 

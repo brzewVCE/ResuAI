@@ -15,6 +15,7 @@ import spa as spa_console
 import core.preview as preview
 from core.errors import ResuaiError
 from core.merge import compose_application
+from core.render import render_pdf
 
 app = Flask(__name__)
 
@@ -245,6 +246,22 @@ def index():
 @app.route('/<path:frontend_path>')
 def serve_console(frontend_path: str):
     return _send_console_file(frontend_path)
+
+
+@app.route('/api/pdf/<application_id>', methods=['POST'])
+def api_pdf(application_id: str):
+    try:
+        pdf_path = render_pdf(application_id)
+    except ResuaiError as exc:
+        return jsonify({
+            "type": "about:blank",
+            "title": "Render failed",
+            "status": exc.status,
+            "detail": "PDF could not be rendered",
+            "errors": ", ".join(exc.error_list()),
+        }), exc.status
+
+    return send_file(pdf_path, mimetype="application/pdf", as_attachment=True)
 
 
 @app.route('/api/cv/<application_id>')

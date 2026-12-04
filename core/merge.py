@@ -151,6 +151,7 @@ def compose_application(application_id: str) -> dict:
     composition = merge_cv(record["cv_draft"])
     return {
         "application_id": application_id,
+        "cv_version_id": record["cv_version_id"],
         "revision": record["revision"],
         **composition,
     }
