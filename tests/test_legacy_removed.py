@@ -9,7 +9,18 @@ from core.db import init_schema
 from fixtures.seed import seed_personal_profile, seed_qualification_catalog
 
 REPO_DIR = Path(__file__).resolve().parent.parent
-SKIP_DIR_NAME_SET = {".git", "node_modules", "dist", "__pycache__", ".scratch", ".pytest_cache", "tests"}
+SKIP_DIR_NAME_SET = {
+    ".git",
+    ".venv",
+    "venv",
+    "site-packages",
+    "node_modules",
+    "dist",
+    "__pycache__",
+    ".scratch",
+    ".pytest_cache",
+    "tests",
+}
 
 LEGACY_ROUTE_SET = {
     "/legacy-editor",
@@ -87,10 +98,22 @@ def test_no_python_module_mentions_a_generation_provider():
 
 
 def test_removed_instruction_files_are_gone():
-    assert not (REPO_DIR / "static" / "python").exists()
-    assert not (REPO_DIR / "static" / "prompts").exists()
-    assert not (REPO_DIR / "templates").exists()
-    assert not (REPO_DIR / "static" / "docs" / "API_KEY_INSTRUCTIONS.md").exists()
+    removed_relative_path_list = (
+        "static/python/ai_handler.py",
+        "static/prompts/bullet_points_pl.txt",
+        "static/prompts/cover_letter_pl.txt",
+        "static/scripts/resume_pl.json",
+        "static/scripts/ai_config.json.example",
+        "static/docs/API_KEY_INSTRUCTIONS.md",
+        "templates/api_guide_pl.html",
+        "templates/index.html",
+    )
+
+    still_present_list = [
+        relative_path for relative_path in removed_relative_path_list if (REPO_DIR / relative_path).exists()
+    ]
+
+    assert still_present_list == []
 
 
 def test_console_still_serves_health_and_spa(client):

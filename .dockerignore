@@ -13,3 +13,5 @@ node_modules
 .pytest_cache
 frontend/dist
 static/app
+venv
+.venv
