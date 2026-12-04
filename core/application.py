@@ -5,6 +5,7 @@ from contextlib import closing
 from datetime import UTC, datetime
 
 from core.db import connect_qualification
+from core.errors import ApplicationNotFoundError
 from core.ids import new_id
 
 EVENT_TYPE_LIST = (
@@ -63,4 +64,24 @@ def create_application_record(cv_draft: dict) -> dict:
         "application_id": application_id,
         "cv_version_id": cv_version_id,
         "revision": 1,
+    }
+
+
+def load_application_record(application_id: str) -> dict:
+    """Zapisany draft i numer rewizji. Rekord jest niezmienny — czytamy, nie poprawiamy."""
+    with closing(connect_qualification()) as connection:
+        version_row = connection.execute(
+            "SELECT cv_version_id, revision, cv_draft_json FROM cv_versions"
+            " WHERE application_id = ? ORDER BY revision DESC LIMIT 1",
+            (application_id,),
+        ).fetchone()
+
+    if version_row is None:
+        raise ApplicationNotFoundError(application_id)
+
+    return {
+        "application_id": application_id,
+        "cv_version_id": version_row["cv_version_id"],
+        "revision": version_row["revision"],
+        "cv_draft": json.loads(version_row["cv_draft_json"]),
     }

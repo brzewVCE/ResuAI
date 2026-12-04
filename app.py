@@ -12,6 +12,10 @@ from static.python import ai_handler # Import from new location
 
 import spa as spa_console
 
+import core.preview as preview
+from core.errors import ResuaiError
+from core.merge import compose_application
+
 app = Flask(__name__)
 
 PROJECT_ROOT = os.path.dirname(__file__)
@@ -241,6 +245,28 @@ def index():
 @app.route('/<path:frontend_path>')
 def serve_console(frontend_path: str):
     return _send_console_file(frontend_path)
+
+
+@app.route('/api/cv/<application_id>')
+def api_cv(application_id: str):
+    if not preview.is_valid_preview_token(request.args.get('t', '')):
+        return jsonify({
+            "type": "about:blank",
+            "title": "Not Found",
+            "status": 404,
+            "detail": "Preview token is invalid",
+        }), 404
+
+    try:
+        return jsonify(compose_application(application_id))
+    except ResuaiError as exc:
+        return jsonify({
+            "type": "about:blank",
+            "title": "Conflict" if exc.status == 409 else "Not Found",
+            "status": exc.status,
+            "detail": "Composition failed",
+            "errors": ", ".join(exc.error_list()),
+        }), exc.status
 
 
 @app.route('/legacy-editor')

@@ -5,7 +5,7 @@ from contextlib import closing
 from datetime import UTC, datetime
 from pathlib import Path
 
-from core.db import connect_qualification, init_schema
+from core.db import connect_personal, connect_qualification, init_schema
 
 FIXTURE_DIR = Path(__file__).parent
 
@@ -68,7 +68,76 @@ def seed_qualification_catalog(fixture_name: str) -> None:
             )
 
 
+def seed_personal_profile(fixture_name: str) -> None:
+    """Wgrywa profil osobowy z fixtures/<nazwa>/personal.json."""
+    profile_data = json.loads((FIXTURE_DIR / fixture_name / "personal.json").read_text(encoding="utf-8"))
+    init_schema()
+
+    with closing(connect_personal()) as connection, connection:
+        connection.execute("DELETE FROM profile")
+        connection.execute(
+            "INSERT INTO profile (full_name, profile_picture_path) VALUES (?, ?)",
+            (
+                profile_data["profile"]["full_name"],
+                profile_data["profile"]["profile_picture_path"],
+            ),
+        )
+
+        for contact in profile_data["contact_item_list"]:
+            connection.execute(
+                "INSERT OR REPLACE INTO contact_items (contact_item_id, type, label, value, link)"
+                " VALUES (?, ?, ?, ?, ?)",
+                (contact["contact_item_id"], contact["type"], contact["label"], contact["value"], contact["link"]),
+            )
+
+        for education in profile_data["education_list"]:
+            connection.execute(
+                "INSERT OR REPLACE INTO education"
+                " (education_id, university, degree, location, date, description_pl, description_en)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (
+                    education["education_id"],
+                    education["university"],
+                    education["degree"],
+                    education["location"],
+                    education["date"],
+                    education["description_pl"],
+                    education["description_en"],
+                ),
+            )
+
+        for certification in profile_data["certification_list"]:
+            connection.execute(
+                "INSERT OR REPLACE INTO certifications"
+                " (certification_id, name_pl, name_en, issuer, cert_id, date)"
+                " VALUES (?, ?, ?, ?, ?, ?)",
+                (
+                    certification["certification_id"],
+                    certification["name_pl"],
+                    certification["name_en"],
+                    certification["issuer"],
+                    certification["cert_id"],
+                    certification["date"],
+                ),
+            )
+
+        for role_private in profile_data["role_private_list"]:
+            connection.execute(
+                "INSERT OR REPLACE INTO role_private (role_id, company, period_start, period_end, location)"
+                " VALUES (?, ?, ?, ?, ?)",
+                (
+                    role_private["role_id"],
+                    role_private["company"],
+                    role_private["period_start"],
+                    role_private["period_end"],
+                    role_private["location"],
+                ),
+            )
+
+
 if __name__ == "__main__":
     import sys
 
-    seed_qualification_catalog(sys.argv[1] if len(sys.argv) > 1 else "bruce_wayne")
+    fixture = sys.argv[1] if len(sys.argv) > 1 else "bruce_wayne"
+    seed_qualification_catalog(fixture)
+    seed_personal_profile(fixture)

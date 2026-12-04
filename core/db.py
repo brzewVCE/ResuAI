@@ -6,6 +6,7 @@ from contextlib import closing
 from pathlib import Path
 
 DEFAULT_QUALIFICATION_HOME = "~/.local/share/resuai/qualifications"
+DEFAULT_PERSONAL_HOME = "~/.local/share/resuai/personal"
 
 SCHEMA_SQL = """
 CREATE TABLE IF NOT EXISTS roles (
@@ -91,7 +92,67 @@ def connect_qualification() -> sqlite3.Connection:
     return connection
 
 
+
+PERSONAL_SCHEMA_SQL = """
+CREATE TABLE IF NOT EXISTS profile (
+    full_name TEXT NOT NULL,
+    profile_picture_path TEXT
+);
+
+CREATE TABLE IF NOT EXISTS contact_items (
+    contact_item_id TEXT PRIMARY KEY,
+    type TEXT NOT NULL,
+    label TEXT NOT NULL,
+    value TEXT NOT NULL,
+    link TEXT
+);
+
+CREATE TABLE IF NOT EXISTS education (
+    education_id TEXT PRIMARY KEY,
+    university TEXT NOT NULL,
+    degree TEXT NOT NULL,
+    location TEXT,
+    date TEXT NOT NULL,
+    description_pl TEXT,
+    description_en TEXT
+);
+
+CREATE TABLE IF NOT EXISTS certifications (
+    certification_id TEXT PRIMARY KEY,
+    name_pl TEXT NOT NULL,
+    name_en TEXT,
+    issuer TEXT,
+    cert_id TEXT,
+    date TEXT
+);
+
+CREATE TABLE IF NOT EXISTS role_private (
+    role_id TEXT PRIMARY KEY,
+    company TEXT NOT NULL,
+    period_start TEXT NOT NULL,
+    period_end TEXT,
+    location TEXT
+);
+"""
+
+
+def personal_home() -> Path:
+    """Katalog profilu osobowego. Jego brak w kontenerze MCP jest granicą prywatności."""
+    return Path(os.environ.get("RESUAI_PERSONAL_HOME", DEFAULT_PERSONAL_HOME)).expanduser()
+
+
+def connect_personal() -> sqlite3.Connection:
+    """Jedyny sposób otwarcia personal.db — wołany wyłącznie z app.py i core/merge.py."""
+    home = personal_home()
+    home.mkdir(parents=True, exist_ok=True)
+    connection = sqlite3.connect(home / "personal.db")
+    connection.row_factory = sqlite3.Row
+    return connection
+
+
 def init_schema() -> None:
     """Tworzy schemat w obu bazach. Bez migracji: nowe tabele przy pierwszym użyciu."""
     with closing(connect_qualification()) as connection, connection:
         connection.executescript(SCHEMA_SQL)
+    with closing(connect_personal()) as connection, connection:
+        connection.executescript(PERSONAL_SCHEMA_SQL)

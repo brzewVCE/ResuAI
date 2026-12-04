@@ -67,12 +67,15 @@ MCP nie jest usługą compose — agent uruchamia go jako proces jednorazowy, bo
         "run", "-i", "--rm", "--network", "none",
         "-v", "resuai-qualifications:/data",
         "-e", "RESUAI_QUALIFICATION_HOME=/data",
+        "-e", "RESUAI_HOST_PORT=57321",
         "resuai", "python", "mcp_server.py"
       ]
     }
   }
 }
 ```
+
+`RESUAI_HOST_PORT` jest potrzebny, bo `preview_url` zwracany przez `create_application` składa się z portu hosta i tokenu z wolumenu; bez tej zmiennej MCP wpisałby domyślne `57321` i adres mógłby nie trafiać w działającą konsolę.
 
 `-i` jest obowiązkowe — bez niego stdio nie działa. `-t` jest zabronione, bo psuje strumień. `--network none` jest bezpieczne, bo render PDF nie potrzebuje sieci.
 

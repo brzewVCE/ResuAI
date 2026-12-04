@@ -8,6 +8,7 @@ from core.application import create_application_record
 from core.catalog import load_qualification_catalog
 from core.errors import ResuaiError
 from core.guidelines import load_writing_guidelines
+from core.preview import preview_url
 from core.validate import validate_cv_draft
 
 MESSAGE_BY_CODE = {
@@ -44,7 +45,10 @@ def _create_application_tool(argument_dict: dict) -> dict:
     record = create_application_record(argument_dict)
     return {
         "status": "ok",
-        **record,
+        "application_id": record["application_id"],
+        "cv_version_id": record["cv_version_id"],
+        "revision": record["revision"],
+        "preview_url": preview_url(record["application_id"]),
         "warning_list": _title_warning_list(argument_dict, catalog),
     }
 

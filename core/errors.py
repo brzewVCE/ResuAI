@@ -17,6 +17,16 @@ class ValidationError(ResuaiError):
     status = 400
 
 
+class ConflictError(ResuaiError):
+    code = "conflict"
+    status = 409
+
+
+class NotFoundError(ResuaiError):
+    code = "not_found"
+    status = 404
+
+
 class InvalidLanguageError(ValidationError):
     code = "invalid_language"
 
@@ -93,3 +103,27 @@ class LimitExceededError(ValidationError):
 
     def error_list(self) -> list[str]:
         return [self.threshold_name]
+
+
+class MissingRolePrivateError(ConflictError):
+    """Rola istnieje w bazie kwalifikacji, ale nie ma wiersza w personal.db."""
+
+    code = "missing_role_private"
+
+    def __init__(self, role_id: str) -> None:
+        super().__init__(f"missing private row for role: {role_id}")
+        self.role_id = role_id
+
+    def error_list(self) -> list[str]:
+        return [self.role_id]
+
+
+class ApplicationNotFoundError(NotFoundError):
+    code = "application_not_found"
+
+    def __init__(self, application_id: str) -> None:
+        super().__init__(f"application not found: {application_id}")
+        self.application_id = application_id
+
+    def error_list(self) -> list[str]:
+        return [self.application_id]

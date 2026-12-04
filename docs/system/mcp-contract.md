@@ -41,6 +41,7 @@ Każde narzędzie zwraca `status: "ok"` albo `status: "error"`. Błąd nie rzuca
 | `empty_experience` | brak ról albo rola bez faktów | pusta ścieżka |
 | `limit_exceeded` | przekroczony próg z tabeli limitów | nazwa progu |
 | `application_not_found` | brak aplikacji o tym ID | ID |
+| `missing_role_private` | rola jest w bazie kwalifikacji, ale nie ma wiersza w `personal.db` | `role_id` |
 | `render_failed` | Playwright nie wygenerował PDF-a | komunikat |
 
 `message` po polsku, jedno zdanie. `errors` to jeden string z listą, nie tablica obiektów.
@@ -173,6 +174,8 @@ Konsola to SPA, więc backend dzieli się na dwie role: trasy SPA zwracają `ind
 | POST | `/api/pdf/{application_id}` | ponowny render i pobranie PDF |
 
 `/cv/{application_id}?t=` jest trasą SPA, nie renderem serwerowym: Playwright otwiera ją w kontenerze i drukuje PDF po znaczniku `data-cv-ready`. Szczegóły w [architektura.md](architektura.md).
+
+Token podglądu jest jeden na instalację i leży w wolumenie kwalifikacji (`/data/preview_token`, prawa `0600`). Czytają go oba procesy: MCP wstawia go do `preview_url`, konsola sprawdza przy `GET /api/cv/...`. Dzięki temu agent dostaje działający adres, nie znając portu ani tokenu.
 
 Błąd HTTP w kształcie RFC 7807, `Content-Type: application/problem+json`:
 

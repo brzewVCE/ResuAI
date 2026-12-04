@@ -1,16 +1,25 @@
-import type { Component } from "solid-js";
+import type { Component, JSX } from "solid-js";
+import { Show, createResource } from "solid-js";
 import { useParams } from "@solidjs/router";
 
-import { documentSheet } from "@/app/route/cv-page.css";
+import type { Composition } from "@/domain/application/model/composition";
+import { CvDocument } from "@/domain/application/ui/CvDocument";
+import { fetchJson } from "@/shared/api/client";
+import { status } from "@/domain/application/ui/cv.css";
 
-/** Dokument CV: z tej trasy Playwright drukuje PDF po znaczniku `data-cv-ready`. */
+const loadComposition = (applicationId: string): Promise<Composition | null> =>
+  fetchJson<Composition>(`/api/cv/${applicationId}${window.location.search}`).then((result) =>
+    result.ok ? result.data : null,
+  );
+
+/** Trasa podglądu: ten sam dokument, z którego Playwright drukuje PDF. */
 export const CvPage: Component = () => {
   const params = useParams<{ applicationId: string }>();
+  const [composition] = createResource(() => params.applicationId, loadComposition);
 
   return (
-    <article class={documentSheet} data-cv-ready>
-      <p>Dokument CV dla aplikacji {params.applicationId}.</p>
-      <p>Kompozycja pojawi się w etapie scalania z danymi osobowymi.</p>
-    </article>
+    <Show when={composition()} fallback={<p class={status}>Nie znaleziono kompozycji.</p>}>
+      {(loaded): JSX.Element => <CvDocument composition={loaded()} />}
+    </Show>
   );
 };
