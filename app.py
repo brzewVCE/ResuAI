@@ -928,4 +928,5 @@ if __name__ == '__main__':
     elif ai_handler.MODEL is not None: # Corrected from CLIENT
         print("LLM (MODEL) already initialized.")
 
-    app.run(debug=True, host='0.0.0.0')
+    # W kontenerze nasłuch na wszystkich interfejsach; na świat wystawia go binding compose (127.0.0.1).
+    app.run(host="0.0.0.0", port=int(os.environ.get("RESUAI_PORT", "5000")), debug=False)
