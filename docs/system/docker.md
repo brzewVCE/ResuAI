@@ -41,6 +41,7 @@ services:
       RESUAI_QUALIFICATION_HOME: /data
       RESUAI_PERSONAL_HOME: /personal
       RESUAI_PORT: "5000"
+      RESUAI_HOST_PORT: ${RESUAI_HOST_PORT:-57321}
     volumes:
       - resuai-qualifications:/data
       - resuai-personal:/personal

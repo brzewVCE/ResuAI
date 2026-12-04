@@ -1,9 +1,14 @@
 """Dane startowe z fixtures/. Uruchamiane świadomie, nigdy automatycznie przy starcie."""
 
 import json
+import sys
 from contextlib import closing
 from datetime import UTC, datetime
 from pathlib import Path
+
+# Uruchomienie jako `python fixtures/seed.py` stawia na ścieżce katalog fixtures, nie repo.
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from core.db import connect_personal, connect_qualification, init_schema
 
