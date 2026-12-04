@@ -8,7 +8,7 @@ import {
   uploadPhoto,
 } from "@/domain/personal/api/personal.api";
 import type { PersonalProfile } from "@/domain/personal/model/profile";
-import { actionRow, form, group, label, problemBox, row } from "@/domain/personal/ui/profile.css";
+import { actionRow, entry, form, group, label, langRow, langTag, problemBox, row } from "@/domain/personal/ui/profile.css";
 import { heading, note } from "@/app/shell.css";
 import { Button } from "@/shared/ui/button/Button";
 import { Card } from "@/shared/ui/card/Card";
@@ -43,6 +43,7 @@ const languagePairProblem = (profile: PersonalProfile): string => {
   for (const [index, education] of profile.education_list.entries()) {
     const rowName = `Edukacja ${index + 1}`;
     const problem =
+      pairedTextProblem(rowName, "uczelnię", education.university_pl, education.university_en, true) ||
       pairedTextProblem(rowName, "tytuł", education.degree_pl, education.degree_en, true) ||
       pairedTextProblem(rowName, "opis", education.description_pl, education.description_en, false);
     if (problem !== "") {
@@ -114,7 +115,8 @@ export function ProfilePage(): JSX.Element {
       produce((draft) => {
         draft.education_list.push({
           education_id: `e_${Date.now()}`,
-          university: "",
+          university_pl: "",
+          university_en: "",
           degree_pl: "",
           degree_en: "",
           location: null,
@@ -122,6 +124,20 @@ export function ProfilePage(): JSX.Element {
           description_pl: "",
           description_en: "",
         });
+      }),
+    );
+
+  const removeEducation = (index: number) =>
+    setProfile(
+      produce((draft) => {
+        draft.education_list.splice(index, 1);
+      }),
+    );
+
+  const removeCertification = (index: number) =>
+    setProfile(
+      produce((draft) => {
+        draft.certification_list.splice(index, 1);
       }),
     );
 
@@ -192,26 +208,66 @@ export function ProfilePage(): JSX.Element {
             <strong>Edukacja</strong>
             <For each={profile.education_list}>
               {(education, index) => (
-                <div class={row}>
-                  <Input
-                    value={education.university}
-                    placeholder="uczelnia"
-                    onInput={(event) => setProfile("education_list", index(), "university", event.currentTarget.value)}
-                  />
-                  <Input
-                    value={education.degree_pl}
-                    placeholder="tytuł PL (wymagane)"
-                    onInput={(event) => setProfile("education_list", index(), "degree_pl", event.currentTarget.value)}
-                  />
-                  <Input
-                    value={education.degree_en ?? ""}
-                    placeholder="tytuł EN (wymagane)"
-                    onInput={(event) => setProfile("education_list", index(), "degree_en", event.currentTarget.value)}
-                  />
-                  <Input
-                    value={education.date}
-                    onInput={(event) => setProfile("education_list", index(), "date", event.currentTarget.value)}
-                  />
+                <div class={entry}>
+                  <div class={langRow}>
+                    <span class={langTag}>PL</span>
+                    <Input
+                      value={education.university_pl}
+                      placeholder="uczelnia (wymagane)"
+                      onInput={(event) =>
+                        setProfile("education_list", index(), "university_pl", event.currentTarget.value)
+                      }
+                    />
+                    <Input
+                      value={education.degree_pl}
+                      placeholder="tytuł (wymagane)"
+                      onInput={(event) => setProfile("education_list", index(), "degree_pl", event.currentTarget.value)}
+                    />
+                    <Input
+                      value={education.description_pl ?? ""}
+                      placeholder="opis (opcjonalny)"
+                      onInput={(event) =>
+                        setProfile("education_list", index(), "description_pl", event.currentTarget.value)
+                      }
+                    />
+                  </div>
+                  <div class={langRow}>
+                    <span class={langTag}>EN</span>
+                    <Input
+                      value={education.university_en ?? ""}
+                      placeholder="university (wymagane)"
+                      onInput={(event) =>
+                        setProfile("education_list", index(), "university_en", event.currentTarget.value)
+                      }
+                    />
+                    <Input
+                      value={education.degree_en ?? ""}
+                      placeholder="degree (wymagane)"
+                      onInput={(event) => setProfile("education_list", index(), "degree_en", event.currentTarget.value)}
+                    />
+                    <Input
+                      value={education.description_en ?? ""}
+                      placeholder="description (opcjonalny)"
+                      onInput={(event) =>
+                        setProfile("education_list", index(), "description_en", event.currentTarget.value)
+                      }
+                    />
+                  </div>
+                  <div class={row}>
+                    <Input
+                      value={education.location ?? ""}
+                      placeholder="miasto"
+                      onInput={(event) => setProfile("education_list", index(), "location", event.currentTarget.value)}
+                    />
+                    <Input
+                      value={education.date}
+                      placeholder="data (np. 2014-06)"
+                      onInput={(event) => setProfile("education_list", index(), "date", event.currentTarget.value)}
+                    />
+                    <Button intent="secondary" size="sm" onClick={() => removeEducation(index())}>
+                      Usuń
+                    </Button>
+                  </div>
                 </div>
               )}
             </For>
@@ -224,26 +280,47 @@ export function ProfilePage(): JSX.Element {
             <strong>Certyfikaty</strong>
             <For each={profile.certification_list}>
               {(certification, index) => (
-                <div class={row}>
-                  <Input
-                    value={certification.name_pl}
-                    placeholder="nazwa PL (wymagane)"
-                    onInput={(event) =>
-                      setProfile("certification_list", index(), "name_pl", event.currentTarget.value)
-                    }
-                  />
-                  <Input
-                    value={certification.name_en ?? ""}
-                    placeholder="nazwa EN (wymagane)"
-                    onInput={(event) =>
-                      setProfile("certification_list", index(), "name_en", event.currentTarget.value)
-                    }
-                  />
-                  <Input
-                    value={certification.issuer ?? ""}
-                    placeholder="wystawca"
-                    onInput={(event) => setProfile("certification_list", index(), "issuer", event.currentTarget.value)}
-                  />
+                <div class={entry}>
+                  <div class={langRow}>
+                    <span class={langTag}>PL</span>
+                    <Input
+                      value={certification.name_pl}
+                      placeholder="nazwa (wymagane)"
+                      onInput={(event) =>
+                        setProfile("certification_list", index(), "name_pl", event.currentTarget.value)
+                      }
+                    />
+                  </div>
+                  <div class={langRow}>
+                    <span class={langTag}>EN</span>
+                    <Input
+                      value={certification.name_en ?? ""}
+                      placeholder="name (wymagane)"
+                      onInput={(event) =>
+                        setProfile("certification_list", index(), "name_en", event.currentTarget.value)
+                      }
+                    />
+                  </div>
+                  <div class={row}>
+                    <Input
+                      value={certification.issuer ?? ""}
+                      placeholder="wystawca"
+                      onInput={(event) => setProfile("certification_list", index(), "issuer", event.currentTarget.value)}
+                    />
+                    <Input
+                      value={certification.cert_id ?? ""}
+                      placeholder="numer"
+                      onInput={(event) => setProfile("certification_list", index(), "cert_id", event.currentTarget.value)}
+                    />
+                    <Input
+                      value={certification.date ?? ""}
+                      placeholder="data (np. 2022-05)"
+                      onInput={(event) => setProfile("certification_list", index(), "date", event.currentTarget.value)}
+                    />
+                    <Button intent="secondary" size="sm" onClick={() => removeCertification(index())}>
+                      Usuń
+                    </Button>
+                  </div>
                 </div>
               )}
             </For>

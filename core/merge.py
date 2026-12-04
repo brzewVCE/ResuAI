@@ -27,7 +27,8 @@ def _education_list(connection) -> list[dict]:
     return [
         {
             "education_id": row["education_id"],
-            "university": row["university"],
+            "university_pl": row["university_pl"],
+            "university_en": row["university_en"],
             "degree_pl": row["degree_pl"],
             "degree_en": row["degree_en"],
             "location": row["location"],
@@ -36,8 +37,8 @@ def _education_list(connection) -> list[dict]:
             "description_en": row["description_en"],
         }
         for row in connection.execute(
-            "SELECT education_id, university, degree_pl, degree_en, location, date,"
-            " description_pl, description_en"
+            "SELECT education_id, university_pl, university_en, degree_pl, degree_en,"
+            " location, date, description_pl, description_en"
             " FROM education ORDER BY date DESC"
         )
     ]

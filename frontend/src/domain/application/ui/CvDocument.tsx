@@ -93,7 +93,8 @@ export function CvDocument(props: CvDocumentProps): JSX.Element {
           {(education) => (
             <p class={roleMeta}>
               {pickLanguage(education.degree_pl, education.degree_en, props.composition.language_code)},{" "}
-              {education.university} ({education.date})
+              {pickLanguage(education.university_pl, education.university_en, props.composition.language_code)} (
+              {education.date})
             </p>
           )}
         </For>

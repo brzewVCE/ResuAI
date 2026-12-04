@@ -109,7 +109,8 @@ CREATE TABLE IF NOT EXISTS contact_items (
 
 CREATE TABLE IF NOT EXISTS education (
     education_id TEXT PRIMARY KEY,
-    university TEXT NOT NULL,
+    university_pl TEXT NOT NULL,
+    university_en TEXT,
     degree_pl TEXT NOT NULL,
     degree_en TEXT,
     location TEXT,
@@ -154,7 +155,35 @@ def connect_personal() -> sqlite3.Connection:
 ADDITIVE_COLUMN_LIST = (
     ("education", "degree_pl", "TEXT"),
     ("education", "degree_en", "TEXT"),
+    ("education", "description_pl", "TEXT"),
+    ("education", "description_en", "TEXT"),
+    ("education", "university_pl", "TEXT"),
+    ("education", "university_en", "TEXT"),
 )
+
+EDUCATION_REBUILD_SQL = """
+CREATE TABLE education_upgraded (
+    education_id TEXT PRIMARY KEY,
+    university_pl TEXT NOT NULL,
+    university_en TEXT,
+    degree_pl TEXT NOT NULL,
+    degree_en TEXT,
+    location TEXT,
+    date TEXT NOT NULL,
+    description_pl TEXT,
+    description_en TEXT
+);
+
+INSERT INTO education_upgraded
+    (education_id, university_pl, university_en, degree_pl, degree_en,
+     location, date, description_pl, description_en)
+SELECT education_id, university_pl, university_en, degree_pl, degree_en,
+       location, date, description_pl, description_en
+FROM education;
+
+DROP TABLE education;
+ALTER TABLE education_upgraded RENAME TO education;
+"""
 
 
 def _ensure_additive_column(connection: sqlite3.Connection) -> None:
@@ -167,6 +196,10 @@ def _ensure_additive_column(connection: sqlite3.Connection) -> None:
 
     if "degree" in column_name_set:
         connection.execute("UPDATE education SET degree_pl = degree WHERE degree_pl IS NULL")
+
+    if "university" in column_name_set:
+        connection.execute("UPDATE education SET university_pl = university WHERE university_pl IS NULL")
+        connection.executescript(EDUCATION_REBUILD_SQL)
 
 
 def init_qualification_schema() -> None:

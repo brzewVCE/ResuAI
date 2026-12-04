@@ -98,11 +98,13 @@ def seed_personal_profile(fixture_name: str) -> None:
         for education in profile_data["education_list"]:
             connection.execute(
                 "INSERT OR REPLACE INTO education"
-                " (education_id, university, degree_pl, degree_en, location, date, description_pl, description_en)"
-                " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                " (education_id, university_pl, university_en, degree_pl, degree_en,"
+                " location, date, description_pl, description_en)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     education["education_id"],
-                    education["university"],
+                    education["university_pl"],
+                    education.get("university_en"),
                     education["degree_pl"],
                     education.get("degree_en"),
                     education["location"],

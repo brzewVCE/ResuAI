@@ -22,6 +22,28 @@ export const group = style({
   borderTop: `1px solid ${vars.color.border.default}`,
 });
 
+export const entry = style({
+  display: "grid",
+  gap: space.sm,
+  padding: space.sm,
+  border: `1px solid ${vars.color.border.default}`,
+  borderRadius: vars.radius.sm,
+});
+
+export const langRow = style({
+  display: "grid",
+  gap: space.sm,
+  gridTemplateColumns: "2.5rem repeat(auto-fit, minmax(12rem, 1fr))",
+  alignItems: "center",
+});
+
+export const langTag = style({
+  fontSize: vars.font.size.sm,
+  fontWeight: "600",
+  color: vars.color.text.secondary,
+  textTransform: "uppercase",
+});
+
 export const label = style({
   display: "grid",
   gap: "0.25rem",

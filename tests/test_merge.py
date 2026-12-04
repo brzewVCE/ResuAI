@@ -53,7 +53,7 @@ def test_composition_includes_contact_education_and_certificates(seeded_homes):
     composition = merge_cv(_draft([_experience("r_001", "Backend Developer", ["q_001"])]))
 
     assert any(item["type"] == "email" for item in composition["contact_item_list"])
-    assert composition["education_list"][0]["university"]
+    assert composition["education_list"][0]["university_pl"]
     assert composition["certification_list"][0]["name_pl"]
 
 

@@ -29,7 +29,8 @@
   "education_list": [
     {
       "education_id": "e_001",
-      "university": "Gotham University",
+      "university_pl": "Uniwersytet Gotham",
+      "university_en": "Gotham University",
       "location": "Gotham",
       "date": "2014-06",
       "description_pl": "Specjalizacja: systemy rozproszone.",

@@ -10,6 +10,7 @@ PROFILE_FIELD_LIST = ("full_name",)
 # (lista, pole PL, pole EN, czy wymagane). Wpisy dwujęzyczne nie mogą mieć dziury
 # w jednym języku — CV w tym języku pokazałoby puste miejsce.
 LANGUAGE_PAIR_RULE_LIST = (
+    ("education_list", "university_pl", "university_en", True),
     ("education_list", "degree_pl", "degree_en", True),
     ("education_list", "description_pl", "description_en", False),
     ("certification_list", "name_pl", "name_en", True),
@@ -31,8 +32,8 @@ def load_personal_profile() -> dict:
         education_list = [
             dict(row)
             for row in connection.execute(
-                "SELECT education_id, university, degree_pl, degree_en, location, date,"
-                " description_pl, description_en"
+                "SELECT education_id, university_pl, university_en, degree_pl, degree_en,"
+                " location, date, description_pl, description_en"
                 " FROM education ORDER BY date DESC"
             )
         ]
@@ -121,12 +122,13 @@ def save_personal_profile(payload: dict) -> None:
         for education in payload.get("education_list", []):
             connection.execute(
                 "INSERT INTO education"
-                " (education_id, university, degree_pl, degree_en, location, date,"
-                " description_pl, description_en)"
-                " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                " (education_id, university_pl, university_en, degree_pl, degree_en,"
+                " location, date, description_pl, description_en)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     education["education_id"],
-                    education["university"],
+                    education["university_pl"],
+                    education.get("university_en"),
                     education["degree_pl"],
                     education.get("degree_en"),
                     education.get("location"),

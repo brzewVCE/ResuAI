@@ -31,6 +31,20 @@ def _assert_missing(response, field_path: str) -> None:
     assert response.get_json()["errors"] == field_path
 
 
+def test_education_without_university_en_is_rejected(client):
+    payload = _profile(client)
+    payload["education_list"][0]["university_en"] = ""
+
+    _assert_missing(_save(client, payload), "education_list[0].university_en")
+
+
+def test_education_without_university_pl_is_rejected(client):
+    payload = _profile(client)
+    payload["education_list"][0]["university_pl"] = None
+
+    _assert_missing(_save(client, payload), "education_list[0].university_pl")
+
+
 def test_education_without_degree_en_is_rejected(client):
     payload = _profile(client)
     payload["education_list"][0]["degree_en"] = ""
@@ -77,5 +91,6 @@ def test_both_languages_survive_roundtrip(client):
     assert _save(client, payload).status_code == 200
 
     after = _profile(client)
+    assert after["education_list"][0]["university_en"] == "Gotham University"
     assert after["education_list"][0]["degree_en"] == "Master of Science in Computer Science"
     assert after["certification_list"][0]["name_en"] == "AWS Certified Solutions Architect"
