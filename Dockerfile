@@ -1,4 +1,15 @@
-# Playwright jest w obrazie bazowym, bo render PDF to jedyne miejsce, gdzie potrzebna jest przeglądarka.
+# Etap 1: build SPA. Node nie trafia do obrazu końcowego.
+FROM node:22-alpine AS console-build
+
+WORKDIR /build
+
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
+
+COPY frontend/ ./
+RUN npm run build
+
+# Etap 2: runtime. Playwright jest w obrazie bazowym, bo render PDF to jedyne miejsce, gdzie potrzebna jest przeglądarka.
 FROM mcr.microsoft.com/playwright/python:v1.49.0-noble
 
 ARG UID=1000
@@ -19,6 +30,9 @@ COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
+
+# Build SPA ląduje tam, gdzie szuka go spa.py.
+COPY --from=console-build /build/dist ./static/app
 
 # Punkty montowania wolumenów tworzymy w obrazie, żeby nazwane wolumeny dziedziczyły UID.
 RUN mkdir -p /data/pdf /personal/uploads && chown -R "${UID}:${GID}" /data /personal

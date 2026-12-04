@@ -11,6 +11,7 @@ ResuAI to lokalne narzędzie jednego użytkownika, uruchamiane w Dockerze: `app.
 | `core/db.py` | połączenia i transakcje, `qualification_home()`, `personal_home()` | reguł domenowych, renderu |
 | `core/catalog.py` | odczyt `resuai.db` do katalogu dla agenta: role, fakty, umiejętności, projekty | renderu, SQL-a poza `core/db.py`, pól osobowych |
 | `core/application.py` | zapis oferty, aplikacji, rewizji i zdarzenia w jednej transakcji, `EVENT_TYPE_LIST` | walidacji, renderu, decyzji domenowych |
+| `spa.py` | katalog builda SPA, fallback tras klienta na `index.html`, blokada wyjścia poza katalog | renderu, SQL-a, wiedzy o domenie |
 | `core/merge.py` | jedyny moduł, który scala `role_id` z `personal.db` | renderu, HTTP |
 | `core/render.py` | HTML → PDF (Playwright) | zapisów do bazy |
 | `core/validate.py` | walidacja draftu, kody błędów | SQL, renderu |

@@ -10,6 +10,8 @@ from werkzeug.utils import secure_filename
 
 from static.python import ai_handler # Import from new location
 
+import spa as spa_console
+
 app = Flask(__name__)
 
 PROJECT_ROOT = os.path.dirname(__file__)
@@ -218,8 +220,31 @@ def load_cover_letter_for_language(language):
             "language": language
         }
 
+def _send_console_file(frontend_path: str):
+    """Wysyła plik builda SPA albo index.html dla trasy klienta."""
+    spa_dir = spa_console.find_spa_dir()
+    if spa_dir is None:
+        return jsonify({"detail": "Console build is missing"}), 503
+
+    file_path = spa_console.spa_file_path(frontend_path, spa_dir)
+    if file_path is None:
+        return jsonify({"detail": "Not found"}), 404
+
+    return send_file(file_path)
+
+
 @app.route('/')
 def index():
+    return _send_console_file("")
+
+
+@app.route('/<path:frontend_path>')
+def serve_console(frontend_path: str):
+    return _send_console_file(frontend_path)
+
+
+@app.route('/legacy-editor')
+def legacy_index():
     ensure_ai_config_exists()
     if ai_handler.CONFIG is None:
         ai_handler.load_config() 
