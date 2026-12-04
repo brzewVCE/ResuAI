@@ -79,3 +79,7 @@ _Avoid_: wolumen prywatny, PII volume
 **Brak tłumaczenia** (`missing_translation`):
 Błąd zwracany, gdy CV w danym języku wymaga pola, którego użytkownik jeszcze nie przetłumaczył. Twardy błąd, nie ostrzeżenie.
 _Avoid_: brakujące pole, warning
+
+**Wpis dwujęzyczny**:
+Wpis profilu osobowego, który istnieje w CV w obu językach: tytuł edukacji (PL i EN), opis edukacji (PL i EN), nazwa certyfikatu (PL i EN). Zasada „oba albo żaden”: pola wymagane muszą być wypełnione w obu językach, pola opcjonalne — w obu albo w żadnym. Zapis profilu odrzuca wpis z dziurą w jednym języku (`invalid_payload` ze ścieżką pola), bo CV w tym języku pokazałoby puste miejsce.
+_Avoid_: tłumaczenie opcjonalne, pole na później

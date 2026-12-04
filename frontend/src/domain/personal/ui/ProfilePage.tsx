@@ -23,6 +23,47 @@ const EMPTY_PROFILE: PersonalProfile = {
   role_private_list: [],
 };
 
+const pairedTextProblem = (
+  rowName: string,
+  fieldName: string,
+  valuePl: string | null,
+  valueEn: string | null,
+  isRequired: boolean,
+): string => {
+  const pl = (valuePl ?? "").trim();
+  const en = (valueEn ?? "").trim();
+  if (isRequired || pl !== "" || en !== "") {
+    if (pl === "") return `${rowName}: uzupełnij ${fieldName} po polsku.`;
+    if (en === "") return `${rowName}: uzupełnij ${fieldName} po angielsku.`;
+  }
+  return "";
+};
+
+const languagePairProblem = (profile: PersonalProfile): string => {
+  for (const [index, education] of profile.education_list.entries()) {
+    const rowName = `Edukacja ${index + 1}`;
+    const problem =
+      pairedTextProblem(rowName, "tytuł", education.degree_pl, education.degree_en, true) ||
+      pairedTextProblem(rowName, "opis", education.description_pl, education.description_en, false);
+    if (problem !== "") {
+      return problem;
+    }
+  }
+  for (const [index, certification] of profile.certification_list.entries()) {
+    const problem = pairedTextProblem(
+      `Certyfikat ${index + 1}`,
+      "nazwę",
+      certification.name_pl,
+      certification.name_en,
+      true,
+    );
+    if (problem !== "") {
+      return problem;
+    }
+  }
+  return "";
+};
+
 export function ProfilePage(): JSX.Element {
   const [loaded] = createResource(loadPersonalProfile);
   const [profile, setProfile] = createStore<PersonalProfile>(EMPTY_PROFILE);
@@ -42,6 +83,11 @@ export function ProfilePage(): JSX.Element {
   const save = async () => {
     setProblemText("");
     setSavedText("");
+    const problem = languagePairProblem(currentProfile());
+    if (problem !== "") {
+      setProblemText(`${problem} Wpis musi istnieć w obu językach.`);
+      return;
+    }
     const result = await savePersonalProfile(currentProfile());
     if (result.ok) {
       setSavedText("Zapisane.");
@@ -59,6 +105,36 @@ export function ProfilePage(): JSX.Element {
           label: "E-mail",
           value: "",
           link: null,
+        });
+      }),
+    );
+
+  const addEducation = () =>
+    setProfile(
+      produce((draft) => {
+        draft.education_list.push({
+          education_id: `e_${Date.now()}`,
+          university: "",
+          degree_pl: "",
+          degree_en: "",
+          location: null,
+          date: "",
+          description_pl: "",
+          description_en: "",
+        });
+      }),
+    );
+
+  const addCertification = () =>
+    setProfile(
+      produce((draft) => {
+        draft.certification_list.push({
+          certification_id: `cert_${Date.now()}`,
+          name_pl: "",
+          name_en: "",
+          issuer: null,
+          cert_id: null,
+          date: null,
         });
       }),
     );
@@ -119,16 +195,17 @@ export function ProfilePage(): JSX.Element {
                 <div class={row}>
                   <Input
                     value={education.university}
+                    placeholder="uczelnia"
                     onInput={(event) => setProfile("education_list", index(), "university", event.currentTarget.value)}
                   />
                   <Input
                     value={education.degree_pl}
-                    placeholder="tytuł PL"
+                    placeholder="tytuł PL (wymagane)"
                     onInput={(event) => setProfile("education_list", index(), "degree_pl", event.currentTarget.value)}
                   />
                   <Input
                     value={education.degree_en ?? ""}
-                    placeholder="tytuł EN"
+                    placeholder="tytuł EN (wymagane)"
                     onInput={(event) => setProfile("education_list", index(), "degree_en", event.currentTarget.value)}
                   />
                   <Input
@@ -138,6 +215,9 @@ export function ProfilePage(): JSX.Element {
                 </div>
               )}
             </For>
+            <Button intent="secondary" size="sm" onClick={addEducation}>
+              Dodaj edukację
+            </Button>
           </section>
 
           <section class={group}>
@@ -147,13 +227,14 @@ export function ProfilePage(): JSX.Element {
                 <div class={row}>
                   <Input
                     value={certification.name_pl}
+                    placeholder="nazwa PL (wymagane)"
                     onInput={(event) =>
                       setProfile("certification_list", index(), "name_pl", event.currentTarget.value)
                     }
                   />
                   <Input
                     value={certification.name_en ?? ""}
-                    placeholder="nazwa EN"
+                    placeholder="nazwa EN (wymagane)"
                     onInput={(event) =>
                       setProfile("certification_list", index(), "name_en", event.currentTarget.value)
                     }
@@ -166,6 +247,9 @@ export function ProfilePage(): JSX.Element {
                 </div>
               )}
             </For>
+            <Button intent="secondary" size="sm" onClick={addCertification}>
+              Dodaj certyfikat
+            </Button>
           </section>
 
           <section class={group}>

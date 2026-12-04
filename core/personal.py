@@ -7,6 +7,14 @@ from core.errors import InvalidPayloadError
 
 PROFILE_FIELD_LIST = ("full_name",)
 
+# (lista, pole PL, pole EN, czy wymagane). Wpisy dwujęzyczne nie mogą mieć dziury
+# w jednym języku — CV w tym języku pokazałoby puste miejsce.
+LANGUAGE_PAIR_RULE_LIST = (
+    ("education_list", "degree_pl", "degree_en", True),
+    ("education_list", "description_pl", "description_en", False),
+    ("certification_list", "name_pl", "name_en", True),
+)
+
 
 def load_personal_profile() -> dict:
     """Profil, kontakt, edukacja, certyfikaty i dane firmowe ról."""
@@ -58,6 +66,26 @@ def load_personal_profile() -> dict:
     }
 
 
+def _text(value) -> str:
+    return value.strip() if isinstance(value, str) else ""
+
+
+def _validate_language_pairs(payload: dict) -> None:
+    for list_name, field_pl, field_en, is_required in LANGUAGE_PAIR_RULE_LIST:
+        for index, entry in enumerate(payload.get(list_name) or []):
+            entry_path = f"{list_name}[{index}]"
+            value_pl = _text(entry.get(field_pl))
+            value_en = _text(entry.get(field_en))
+            if is_required:
+                if not value_pl:
+                    raise InvalidPayloadError(f"{entry_path}.{field_pl}")
+                if not value_en:
+                    raise InvalidPayloadError(f"{entry_path}.{field_en}")
+            elif bool(value_pl) != bool(value_en):
+                missing_field = field_en if value_pl else field_pl
+                raise InvalidPayloadError(f"{entry_path}.{missing_field}")
+
+
 def _validate(payload: dict) -> None:
     for field_name in PROFILE_FIELD_LIST:
         value = payload.get(field_name)
@@ -66,6 +94,8 @@ def _validate(payload: dict) -> None:
 
     if not payload.get("contact_item_list"):
         raise InvalidPayloadError("contact_item_list: wymagany co najmniej jeden kontakt")
+
+    _validate_language_pairs(payload)
 
 
 def save_personal_profile(payload: dict) -> None:
