@@ -26,6 +26,23 @@ CREATE TABLE IF NOT EXISTS qualifications (
     created_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS qualification_translations (
+    qualification_id TEXT NOT NULL REFERENCES qualifications(qualification_id) ON DELETE CASCADE,
+    language_code TEXT NOT NULL,
+    text TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (qualification_id, language_code)
+);
+
+CREATE TABLE IF NOT EXISTS project_translations (
+    project_id TEXT NOT NULL REFERENCES projects(project_id) ON DELETE CASCADE,
+    language_code TEXT NOT NULL,
+    title TEXT NOT NULL,
+    text TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (project_id, language_code)
+);
+
 CREATE TABLE IF NOT EXISTS skills (
     skill_id TEXT PRIMARY KEY,
     name TEXT NOT NULL,

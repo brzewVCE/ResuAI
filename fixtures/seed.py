@@ -51,6 +51,13 @@ def seed_qualification_catalog(fixture_name: str) -> None:
                         _now(),
                     ),
                 )
+                if qualification.get("text_en"):
+                    connection.execute(
+                        "INSERT OR REPLACE INTO qualification_translations"
+                        " (qualification_id, language_code, text, created_at)"
+                        " VALUES (?, 'en', ?, ?)",
+                        (qualification["qualification_id"], qualification["text_en"], _now()),
+                    )
 
         for skill in catalog["skill_list"]:
             connection.execute(
@@ -71,6 +78,18 @@ def seed_qualification_catalog(fixture_name: str) -> None:
                     json.dumps(project["tag_list"], ensure_ascii=False),
                 ),
             )
+            if project.get("text_en"):
+                connection.execute(
+                    "INSERT OR REPLACE INTO project_translations"
+                    " (project_id, language_code, title, text, created_at)"
+                    " VALUES (?, 'en', ?, ?, ?)",
+                    (
+                        project["project_id"],
+                        project.get("title_en", project["title"]),
+                        project["text_en"],
+                        _now(),
+                    ),
+                )
 
 
 def seed_personal_profile(fixture_name: str) -> None:

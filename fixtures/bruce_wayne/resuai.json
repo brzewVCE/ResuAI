@@ -9,20 +9,32 @@
         {
           "qualification_id": "q_001",
           "text": "Wdrożył potok CI/CD skracając czas wdrożenia z 45 do 6 minut",
-          "tag_list": ["devops", "ci"],
-          "level": 3
+          "tag_list": [
+            "devops",
+            "ci"
+          ],
+          "level": 3,
+          "text_en": "Introduced a CI/CD pipeline that cut deployment time from 45 to 6 minutes"
         },
         {
           "qualification_id": "q_002",
           "text": "Przepisał moduł rozliczeń na asynchroniczny, redukując czas odpowiedzi API z 900 do 180 ms",
-          "tag_list": ["backend", "performance"],
-          "level": 2
+          "tag_list": [
+            "backend",
+            "performance"
+          ],
+          "level": 2,
+          "text_en": "Rewrote the billing module to be asynchronous, cutting API response time from 900 to 180 ms"
         },
         {
           "qualification_id": "q_003",
           "text": "Utrzymywał bazę PostgreSQL o rozmiarze 400 GB i wprowadził procedurę odtwarzania po awarii",
-          "tag_list": ["database", "postgres"],
-          "level": 2
+          "tag_list": [
+            "database",
+            "postgres"
+          ],
+          "level": 2,
+          "text_en": "Maintained a 400 GB PostgreSQL database and introduced a disaster recovery procedure"
         }
       ]
     },
@@ -35,40 +47,101 @@
         {
           "qualification_id": "q_004",
           "text": "Opisał 40 procesów biznesowych w formie diagramów i skrócił czas wdrożenia nowych osób o połowę",
-          "tag_list": ["analysis", "documentation"],
-          "level": 1
+          "tag_list": [
+            "analysis",
+            "documentation"
+          ],
+          "level": 1,
+          "text_en": "Documented 40 business processes as diagrams and shortened onboarding of new analysts"
         },
         {
           "qualification_id": "q_005",
-          "text": "Zaprojektowa\u0142 integracj\u0119 z systemem ksi\u0119gowym, kt\u00f3ra wyeliminowa\u0142a r\u0119czne przepisywanie 2 000 faktur miesi\u0119cznie",
-          "tag_list": ["integration", "automation"],
-          "level": 2
+          "text": "Zaprojektował integrację z systemem księgowym, która wyeliminowała ręczne przepisywanie 2 000 faktur miesięcznie",
+          "tag_list": [
+            "integration",
+            "automation"
+          ],
+          "level": 2,
+          "text_en": "Designed an integration with the accounting system that eliminated manual reconciliation"
         }
       ]
     }
   ],
   "skill_list": [
-    { "skill_id": "s_001", "name": "Python", "tag_list": ["backend"] },
-    { "skill_id": "s_002", "name": "PostgreSQL", "tag_list": ["database"] },
-    { "skill_id": "s_003", "name": "Docker", "tag_list": ["devops"] },
-    { "skill_id": "s_004", "name": "SQL", "tag_list": ["database"] },
-    { "skill_id": "s_005", "name": "REST API", "tag_list": ["backend"] },
-    { "skill_id": "s_006", "name": "Git", "tag_list": ["devops"] }
+    {
+      "skill_id": "s_001",
+      "name": "Python",
+      "tag_list": [
+        "backend"
+      ]
+    },
+    {
+      "skill_id": "s_002",
+      "name": "PostgreSQL",
+      "tag_list": [
+        "database"
+      ]
+    },
+    {
+      "skill_id": "s_003",
+      "name": "Docker",
+      "tag_list": [
+        "devops"
+      ]
+    },
+    {
+      "skill_id": "s_004",
+      "name": "SQL",
+      "tag_list": [
+        "database"
+      ]
+    },
+    {
+      "skill_id": "s_005",
+      "name": "REST API",
+      "tag_list": [
+        "backend"
+      ]
+    },
+    {
+      "skill_id": "s_006",
+      "name": "Git",
+      "tag_list": [
+        "devops"
+      ]
+    }
   ],
   "project_list": [
     {
       "project_id": "p_001",
       "title": "System rozliczeń",
       "text": "Serwis rozliczeniowy obsługujący 30 000 transakcji dziennie, z kolejką i raportowaniem.",
-      "technologies": ["Python", "PostgreSQL", "Docker"],
-      "tag_list": ["backend", "billing"]
+      "technologies": [
+        "Python",
+        "PostgreSQL",
+        "Docker"
+      ],
+      "tag_list": [
+        "backend",
+        "billing"
+      ],
+      "title_en": "Billing system",
+      "text_en": "Billing service handling 30 000 transactions a day, with a queue and reporting."
     },
     {
       "project_id": "p_002",
       "title": "Migracja danych klientów",
       "text": "Migracja 1,2 mln rekordów z arkuszy do bazy relacyjnej bez przestoju.",
-      "technologies": ["Python", "SQL"],
-      "tag_list": ["data", "migration"]
+      "technologies": [
+        "Python",
+        "SQL"
+      ],
+      "tag_list": [
+        "data",
+        "migration"
+      ],
+      "title_en": "Client data migration",
+      "text_en": "Migration of 1.2 million records from spreadsheets into a relational database."
     }
   ]
 }

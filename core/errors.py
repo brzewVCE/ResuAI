@@ -167,3 +167,16 @@ class QualificationInUseError(ConflictError):
 
     def error_list(self) -> list[str]:
         return [*self.missing_id_list, *self.application_id_list]
+
+
+class MissingTranslationError(ValidationError):
+    """CV w języku, w którym brakuje tłumaczenia pokazanego pola. Twardy błąd, nie ostrzeżenie."""
+
+    code = "missing_translation"
+
+    def __init__(self, field_path_list: list[str]) -> None:
+        super().__init__(f"missing translation: {field_path_list}")
+        self.field_path_list = field_path_list
+
+    def error_list(self) -> list[str]:
+        return list(self.field_path_list)

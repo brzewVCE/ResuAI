@@ -14,6 +14,7 @@ export function emptyQualification() {
   return {
     qualification_id: "",
     text: "",
+    text_en: "",
     tag_list: [],
     level: 2,
   };

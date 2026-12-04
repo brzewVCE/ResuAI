@@ -19,6 +19,9 @@ from core.validate import validate_cv_draft
 
 MESSAGE_BY_CODE = {
     "invalid_language": "Język spoza listy: dozwolone pl albo en.",
+    "missing_translation": "CV w tym języku wymaga tłumaczenia, którego nie ma w bazie.",
+    "qualification_in_use": "Ten wpis jest użyty w zapisanej aplikacji — nie da się go usunąć.",
+    "role_in_use": "Ta rola jest użyta w zapisanej aplikacji — nie da się jej usunąć.",
 }
 DEFAULT_MESSAGE = "Nieoczekiwany błąd serwera."
 

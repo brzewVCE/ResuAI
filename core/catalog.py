@@ -45,15 +45,22 @@ def load_qualification_catalog() -> dict:
             "SELECT role_id, title_official, seniority_level FROM roles ORDER BY sort_order"
         ).fetchall()
         qualification_row_list = connection.execute(
-            "SELECT qualification_id, role_id, text_pl, tag_list_json, level"
-            " FROM qualifications ORDER BY level DESC, qualification_id"
+            "SELECT q.qualification_id, q.role_id, q.text_pl, q.tag_list_json, q.level, t.text AS text_en"
+            " FROM qualifications q"
+            " LEFT JOIN qualification_translations t"
+            " ON t.qualification_id = q.qualification_id AND t.language_code = 'en'"
+            " ORDER BY q.level DESC, q.qualification_id"
         ).fetchall()
         skill_row_list = connection.execute(
             "SELECT skill_id, name, tag_list_json FROM skills ORDER BY skill_id"
         ).fetchall()
         project_row_list = connection.execute(
-            "SELECT project_id, title, text_pl, technologies_json, tag_list_json"
-            " FROM projects ORDER BY project_id"
+            "SELECT p.project_id, p.title, p.text_pl, p.technologies_json, p.tag_list_json,"
+            " t.title AS title_en, t.text AS text_en"
+            " FROM projects p"
+            " LEFT JOIN project_translations t"
+            " ON t.project_id = p.project_id AND t.language_code = 'en'"
+            " ORDER BY p.project_id"
         ).fetchall()
 
     qualification_by_role_dict: dict[str, list[dict]] = {}
@@ -62,6 +69,7 @@ def load_qualification_catalog() -> dict:
             {
                 "qualification_id": row["qualification_id"],
                 "text": row["text_pl"],
+                "text_en": row["text_en"],
                 "tag_list": _text_list_to_list(row["tag_list_json"]),
                 "level": row["level"],
             }
@@ -90,6 +98,8 @@ def load_qualification_catalog() -> dict:
                 "project_id": row["project_id"],
                 "title": row["title"],
                 "text": row["text_pl"],
+                "title_en": row["title_en"],
+                "text_en": row["text_en"],
                 "technologies": _text_list_to_list(row["technologies_json"]),
                 "tag_list": _text_list_to_list(row["tag_list_json"]),
             }
@@ -101,6 +111,11 @@ def load_qualification_catalog() -> dict:
 def delete_role(role_id: str) -> None:
     """Rola znika z katalogu razem ze swoimi faktami. Wywołujący sprawdza użycie w aplikacjach."""
     with closing(connect_qualification()) as connection, connection:
+        connection.execute(
+            "DELETE FROM qualification_translations WHERE qualification_id IN"
+            " (SELECT qualification_id FROM qualifications WHERE role_id = ?)",
+            (role_id,),
+        )
         connection.execute("DELETE FROM qualifications WHERE role_id = ?", (role_id,))
         connection.execute("DELETE FROM roles WHERE role_id = ?", (role_id,))
 
@@ -141,6 +156,15 @@ def _require_text_list(entry: dict, key: str, path: str) -> list[str]:
     return [item.strip() for item in value if item.strip()]
 
 
+def _optional_text(entry: dict, key: str, path: str) -> str | None:
+    value = entry.get(key)
+    if value is None or (isinstance(value, str) and not value.strip()):
+        return None
+    if not isinstance(value, str):
+        raise InvalidPayloadError(f"{path}.{key}")
+    return value.strip()
+
+
 def _require_level(entry: dict, key: str, path: str) -> int:
     value = entry.get(key)
     if not isinstance(value, int) or isinstance(value, bool) or not 1 <= value <= MAX_LEVEL:
@@ -168,6 +192,8 @@ def save_qualification_catalog(payload: dict) -> None:
 
     role_row_list: list[tuple] = []
     qualification_row_list: list[tuple] = []
+    qualification_translation_row_list: list[tuple] = []
+    project_translation_row_list: list[tuple] = []
     for role_index, role in enumerate(role_argument_list):
         role_path = f"role_list[{role_index}]"
         role_id = _identifier(role, "role_id", role_path)
@@ -181,15 +207,19 @@ def save_qualification_catalog(payload: dict) -> None:
         )
         for fact_index, fact in enumerate(_require_entry_list(role, "qualification_list", role_path + ".")):
             fact_path = f"{role_path}.qualification_list[{fact_index}]"
+            qualification_id = _identifier(fact, "qualification_id", fact_path)
             qualification_row_list.append(
                 (
-                    _identifier(fact, "qualification_id", fact_path),
+                    qualification_id,
                     role_id,
                     _require_text(fact, "text", fact_path),
                     json.dumps(_require_text_list(fact, "tag_list", fact_path), ensure_ascii=False),
                     _require_level(fact, "level", fact_path),
                 )
             )
+            text_en = _optional_text(fact, "text_en", fact_path)
+            if text_en is not None:
+                qualification_translation_row_list.append((qualification_id, "en", text_en))
 
     skill_row_list = [
         (
@@ -200,16 +230,23 @@ def save_qualification_catalog(payload: dict) -> None:
         for index, skill in enumerate(skill_argument_list)
     ]
 
-    project_row_list = [
-        (
-            _identifier(project, "project_id", f"project_list[{index}]"),
-            _require_text(project, "title", f"project_list[{index}]"),
-            _require_text(project, "text", f"project_list[{index}]"),
-            json.dumps(_require_text_list(project, "technologies", f"project_list[{index}]"), ensure_ascii=False),
-            json.dumps(_require_text_list(project, "tag_list", f"project_list[{index}]"), ensure_ascii=False),
+    project_row_list = []
+    for index, project in enumerate(project_argument_list):
+        project_path = f"project_list[{index}]"
+        project_id = _identifier(project, "project_id", project_path)
+        project_row_list.append(
+            (
+                project_id,
+                _require_text(project, "title", project_path),
+                _require_text(project, "text", project_path),
+                json.dumps(_require_text_list(project, "technologies", project_path), ensure_ascii=False),
+                json.dumps(_require_text_list(project, "tag_list", project_path), ensure_ascii=False),
+            )
         )
-        for index, project in enumerate(project_argument_list)
-    ]
+        title_en = _optional_text(project, "title_en", project_path)
+        text_en = _optional_text(project, "text_en", project_path)
+        if title_en is not None and text_en is not None:
+            project_translation_row_list.append((project_id, "en", title_en, text_en))
 
     _assert_references_kept(
         {
@@ -230,6 +267,8 @@ def save_qualification_catalog(payload: dict) -> None:
             for row in connection.execute("SELECT qualification_id, created_at FROM qualifications")
         }
 
+        connection.execute("DELETE FROM qualification_translations")
+        connection.execute("DELETE FROM project_translations")
         connection.execute("DELETE FROM qualifications")
         connection.execute("DELETE FROM roles")
         connection.execute("DELETE FROM skills")
@@ -254,6 +293,16 @@ def save_qualification_catalog(payload: dict) -> None:
             "INSERT INTO projects (project_id, title, text_pl, technologies_json, tag_list_json)"
             " VALUES (?, ?, ?, ?, ?)",
             project_row_list,
+        )
+        connection.executemany(
+            "INSERT INTO qualification_translations (qualification_id, language_code, text, created_at)"
+            " VALUES (?, ?, ?, ?)",
+            [(*row, now) for row in qualification_translation_row_list],
+        )
+        connection.executemany(
+            "INSERT INTO project_translations (project_id, language_code, title, text, created_at)"
+            " VALUES (?, ?, ?, ?, ?)",
+            [(*row, now) for row in project_translation_row_list],
         )
 
 

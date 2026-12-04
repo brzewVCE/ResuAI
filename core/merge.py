@@ -5,7 +5,7 @@ from contextlib import closing
 from core.application import load_application_record
 from core.catalog import load_qualification_catalog
 from core.db import connect_personal
-from core.errors import MissingRolePrivateError
+from core.errors import MissingRolePrivateError, MissingTranslationError
 
 
 def _contact_item_list(connection) -> list[dict]:
@@ -75,6 +75,25 @@ def _role_private_by_id(connection) -> dict[str, dict]:
     }
 
 
+def _fact_text(qualification: dict, language_code: str) -> str:
+    """Brak tłumaczenia to błąd: EN nigdy nie pokazuje polskiego tekstu jako fallbacku."""
+    if language_code != "en":
+        return qualification["text"]
+    text_en = qualification.get("text_en")
+    if not text_en:
+        raise MissingTranslationError([qualification["qualification_id"]])
+    return text_en
+
+
+def _project_field(project: dict, field_name: str, language_code: str) -> str:
+    if language_code != "en":
+        return project[field_name]
+    translated = project.get(f"{field_name}_en")
+    if not translated:
+        raise MissingTranslationError([project["project_id"]])
+    return translated
+
+
 def merge_cv(cv_draft: dict) -> dict:
     """Kompozycja gotowa do renderu: draft + dane kwalifikacyjne + dane osobowe."""
     catalog = load_qualification_catalog()
@@ -109,7 +128,7 @@ def merge_cv(cv_draft: dict) -> dict:
                 "qualification_list": [
                     {
                         "qualification_id": qualification_id,
-                        "text": text_by_qualification_dict[qualification_id]["text"],
+                        "text": _fact_text(text_by_qualification_dict[qualification_id], cv_draft["language"]),
                     }
                     for qualification_id in experience["qualification_id_list"]
                 ],
@@ -139,8 +158,8 @@ def merge_cv(cv_draft: dict) -> dict:
         "project_list": [
             {
                 "project_id": project_id,
-                "title": project_by_id_dict[project_id]["title"],
-                "text": project_by_id_dict[project_id]["text"],
+                "title": _project_field(project_by_id_dict[project_id], "title", cv_draft["language"]),
+                "text": _project_field(project_by_id_dict[project_id], "text", cv_draft["language"]),
                 "technologies": project_by_id_dict[project_id]["technologies"],
             }
             for project_id in cv_draft.get("project_id_list", [])

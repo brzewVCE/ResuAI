@@ -35,8 +35,10 @@ Każde narzędzie zwraca `status: "ok"` albo `status: "error"`. Błąd nie rzuca
 | `unknown_qualification_id` | draft zawiera `q_id` / `s_id` / `p_id` / `role_id` spoza bazy | lista ID |
 | `regulated_title` | `title_presented` to tytuł zastrzeżony ustawowo | nazwa tytułu |
 | `seniority_mismatch` | tytuł deklaruje szczebel wyższy niż maksymalny `level` użytych faktów | wymagany i użyty poziom |
-| `missing_translation` | CV w języku, w którym brakuje pola z `personal.db` | lista pól |
+| `missing_translation` | CV w języku, w którym brakuje tłumaczenia pokazanego faktu, projektu albo pola z `personal.db` | lista ścieżek pól |
 | `invalid_payload` | brak wymaganego pola draftu albo zły typ | ścieżka pola |
+| `role_in_use` | usunięcie roli wskazanej przez zapisaną aplikację | `role_id` + ID aplikacji |
+| `qualification_in_use` | usunięcie faktu, umiejętności lub projektu wskazanego przez zapisaną aplikację | brakujące ID + ID aplikacji |
 | `invalid_language` | język spoza `pl` / `en` | wartość |
 | `empty_experience` | brak ról albo rola bez faktów | pusta ścieżka |
 | `limit_exceeded` | przekroczony próg z tabeli limitów | nazwa progu |

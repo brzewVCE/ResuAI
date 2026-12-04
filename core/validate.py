@@ -6,6 +6,7 @@ from core.errors import (
     InvalidLanguageError,
     InvalidPayloadError,
     LimitExceededError,
+    MissingTranslationError,
     RegulatedTitleError,
     SeniorityMismatchError,
     UnknownQualificationError,
@@ -64,6 +65,7 @@ def _validate_domain_rule(cv_draft: dict, catalog: dict) -> None:
     _validate_limit(cv_draft)
     _validate_regulated_title(cv_draft)
     _validate_seniority(cv_draft, catalog)
+    _validate_translation(cv_draft, catalog)
 
 
 def _validate_known_id(cv_draft: dict, catalog: dict) -> None:
@@ -135,3 +137,31 @@ def _validate_seniority(cv_draft: dict, catalog: dict) -> None:
         )
         if claimed_level > used_level:
             raise SeniorityMismatchError(claimed_level, used_level)
+
+
+def _validate_translation(cv_draft: dict, catalog: dict) -> None:
+    """CV w języku obcym nie może pokazać pola, którego nikt nie przetłumaczył."""
+    if cv_draft["language"] != "en":
+        return
+
+    qualification_by_id_dict = {
+        qualification["qualification_id"]: qualification
+        for role in catalog["role_list"]
+        for qualification in role["qualification_list"]
+    }
+    project_by_id_dict = {project["project_id"]: project for project in catalog["project_list"]}
+
+    missing_path_list = [
+        f"experience[{experience_index}].qualification_id_list[{fact_index}]"
+        for experience_index, experience in enumerate(cv_draft["experience"])
+        for fact_index, qualification_id in enumerate(experience["qualification_id_list"])
+        if not qualification_by_id_dict[qualification_id].get("text_en")
+    ]
+    missing_path_list += [
+        f"project_id_list[{project_index}]"
+        for project_index, project_id in enumerate(cv_draft.get("project_id_list", []))
+        if not project_by_id_dict[project_id].get("title_en") or not project_by_id_dict[project_id].get("text_en")
+    ]
+
+    if missing_path_list:
+        raise MissingTranslationError(missing_path_list)

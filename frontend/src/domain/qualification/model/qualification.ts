@@ -3,6 +3,7 @@
 export type Qualification = {
   qualification_id: string;
   text: string;
+  text_en: string | null;
   tag_list: string[];
   level: number;
 };
@@ -24,6 +25,8 @@ export type Project = {
   project_id: string;
   title: string;
   text: string;
+  title_en: string | null;
+  text_en: string | null;
   technologies: string[];
   tag_list: string[];
 };

@@ -77,7 +77,7 @@ Wolumen Dockera z `personal.db` i `uploads/`. Zamontowany **wyłącznie** w kons
 _Avoid_: wolumen prywatny, PII volume
 
 **Brak tłumaczenia** (`missing_translation`):
-Błąd zwracany, gdy CV w danym języku wymaga pola, którego użytkownik jeszcze nie przetłumaczył. Twardy błąd, nie ostrzeżenie.
+Błąd zwracany, gdy CV w danym języku wymaga pola, którego użytkownik jeszcze nie przetłumaczył. Twardy błąd, nie ostrzeżenie; EN nigdy nie spada na polski. Tłumaczenia faktów i projektów leżą w `qualification_translations` i `project_translations`, klucz `(id, language)` — ten sam fakt w dwóch aplikacjach EN ma zawsze tę samą treść.
 _Avoid_: brakujące pole, warning
 
 **Wpis dwujęzyczny**:

@@ -122,7 +122,7 @@ export function QualificationPage(): JSX.Element {
                       <div class={factRow}>
                         <Input
                           value={fact.text}
-                          placeholder="fakt: co zrobiłeś i jaki dało efekt"
+                          placeholder="fakt PL: co zrobiłeś i jaki dało efekt"
                           onInput={(event) =>
                             setCatalog(
                               "role_list",
@@ -130,6 +130,20 @@ export function QualificationPage(): JSX.Element {
                               "qualification_list",
                               factIndex(),
                               "text",
+                              event.currentTarget.value,
+                            )
+                          }
+                        />
+                        <Input
+                          value={fact.text_en ?? ""}
+                          placeholder="fakt EN (wymagany dla CV EN)"
+                          onInput={(event) =>
+                            setCatalog(
+                              "role_list",
+                              roleIndex(),
+                              "qualification_list",
+                              factIndex(),
+                              "text_en",
                               event.currentTarget.value,
                             )
                           }
@@ -261,14 +275,32 @@ export function QualificationPage(): JSX.Element {
                       }
                     />
                   </div>
+                  <div class={row}>
+                    <Input
+                      value={project.title_en ?? ""}
+                      placeholder="nazwa EN (wymagana dla CV EN)"
+                      onInput={(event) =>
+                        setCatalog("project_list", projectIndex(), "title_en", event.currentTarget.value)
+                      }
+                    />
+                  </div>
                   <div class={factRow}>
                     <Input
                       value={project.text}
-                      placeholder="czym jest projekt i jaki ma efekt"
+                      placeholder="projekt PL: czym jest i jaki ma efekt"
                       onInput={(event) =>
                         setCatalog("project_list", projectIndex(), "text", event.currentTarget.value)
                       }
                     />
+                    <Input
+                      value={project.text_en ?? ""}
+                      placeholder="projekt EN (wymagany dla CV EN)"
+                      onInput={(event) =>
+                        setCatalog("project_list", projectIndex(), "text_en", event.currentTarget.value)
+                      }
+                    />
+                  </div>
+                  <div class={factRow}>
                     <Input
                       value={project.tag_list.join(", ")}
                       placeholder="tagi po przecinku"
@@ -305,7 +337,15 @@ export function QualificationPage(): JSX.Element {
               onClick={() =>
                 setCatalog(
                   produce((draft) => {
-                    draft.project_list.push({ project_id: "", title: "", text: "", technologies: [], tag_list: [] });
+                    draft.project_list.push({
+                      project_id: "",
+                      title: "",
+                      text: "",
+                      title_en: "",
+                      text_en: "",
+                      technologies: [],
+                      tag_list: [],
+                    });
                   }),
                 )
               }
