@@ -1,0 +1,12 @@
+.git
+.github
+.vscode
+.cursor
+.scratch
+tests/__pycache__
+**/__pycache__
+*.pyc
+*.pdf
+static/uploads
+node_modules
+.env

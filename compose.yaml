@@ -1,0 +1,18 @@
+services:
+  console:
+    build: .
+    image: resuai
+    command: ["python", "app.py"]
+    ports:
+      - "127.0.0.1:${RESUAI_HOST_PORT:-57321}:5000"
+    environment:
+      RESUAI_QUALIFICATION_HOME: /data
+      RESUAI_PERSONAL_HOME: /personal
+      RESUAI_PORT: "5000"
+    volumes:
+      - resuai-qualifications:/data
+      - resuai-personal:/personal
+
+volumes:
+  resuai-qualifications:
+  resuai-personal:
