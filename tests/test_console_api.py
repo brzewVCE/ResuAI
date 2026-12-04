@@ -113,3 +113,11 @@ def test_cv_token_endpoint_returns_shared_token(client, tmp_path):
 
     assert response.status_code == 200
     assert response.get_json()["token"] == preview_token()
+
+
+def test_pdf_for_unknown_application_returns_problem_json(client):
+    response = client.post("/api/pdf/01a2410b-3bd1-7cc2-abcd-da3f994eb2ea")
+
+    assert response.status_code == 404
+    assert response.content_type.startswith("application/problem+json")
+    assert "01a2410b-3bd1-7cc2-abcd-da3f994eb2ea" in response.get_json()["errors"]

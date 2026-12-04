@@ -75,6 +75,20 @@ def serve_console(frontend_path: str):
     return _send_console_file(frontend_path)
 
 
+def _problem_response(status: int, detail: str, error_list: list[str]):
+    """Jedno miejsce dla błędów budowanych w trasach: ten sam kształt co `errorhandler`."""
+    response = jsonify({
+        "type": "about:blank",
+        "title": PROBLEM_TITLE_BY_STATUS.get(status, "Error"),
+        "status": status,
+        "detail": detail,
+        "errors": ", ".join(error_list),
+    })
+    response.status_code = status
+    response.content_type = "application/problem+json"
+    return response
+
+
 @app.errorhandler(ResuaiError)
 def handle_resuai_error(error: ResuaiError):
     """Jedno miejsce, w którym wyjątek domenowy staje się `application/problem+json`."""
@@ -182,12 +196,7 @@ def api_application():
 def api_photo_upload():
     photo_file = request.files.get("photo")
     if photo_file is None or not is_allowed_photo_name(photo_file.filename or ""):
-        return jsonify({
-            "type": "about:blank",
-            "title": "Bad Request",
-            "status": 400,
-            "detail": "Photo must be png, jpg or webp",
-        }), 400
+        return _problem_response(400, "Photo must be png, jpg or webp", [])
 
     extension = os.path.splitext(secure_filename(photo_file.filename))[1].lower()
     folder = uploads_folder()
@@ -205,21 +214,11 @@ def api_photo_upload():
 def api_photo():
     """Podgląd zdjęcia profilowego. Token ten sam co podglądu CV — plik leży w wolumenie profilu."""
     if not preview.is_valid_preview_token(request.args.get('t', '')):
-        return jsonify({
-            "type": "about:blank",
-            "title": "Not Found",
-            "status": 404,
-            "detail": "Preview token is invalid",
-        }), 404
+        return _problem_response(404, "Preview token is invalid", [])
 
     picture_path = load_personal_profile()["profile_picture_path"]
     if not picture_path or not os.path.isfile(picture_path):
-        return jsonify({
-            "type": "about:blank",
-            "title": "Not Found",
-            "status": 404,
-            "detail": "Profile picture is missing",
-        }), 404
+        return _problem_response(404, "Profile picture is missing", [])
 
     return send_file(picture_path)
 
@@ -229,13 +228,7 @@ def api_pdf(application_id: str):
     try:
         pdf_path = render_pdf(application_id)
     except ResuaiError as exc:
-        return jsonify({
-            "type": "about:blank",
-            "title": "Render failed",
-            "status": exc.status,
-            "detail": "PDF could not be rendered",
-            "errors": ", ".join(exc.error_list()),
-        }), exc.status
+        return _problem_response(exc.status, "PDF could not be rendered", exc.error_list())
 
     return send_file(pdf_path, mimetype="application/pdf", as_attachment=True)
 
@@ -243,23 +236,12 @@ def api_pdf(application_id: str):
 @app.route('/api/cv/<application_id>')
 def api_cv(application_id: str):
     if not preview.is_valid_preview_token(request.args.get('t', '')):
-        return jsonify({
-            "type": "about:blank",
-            "title": "Not Found",
-            "status": 404,
-            "detail": "Preview token is invalid",
-        }), 404
+        return _problem_response(404, "Preview token is invalid", [])
 
     try:
         return jsonify(compose_application(application_id))
     except ResuaiError as exc:
-        return jsonify({
-            "type": "about:blank",
-            "title": "Conflict" if exc.status == 409 else "Not Found",
-            "status": exc.status,
-            "detail": "Composition failed",
-            "errors": ", ".join(exc.error_list()),
-        }), exc.status
+        return _problem_response(exc.status, "Composition failed", exc.error_list())
 
 
 if __name__ == '__main__':

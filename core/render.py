@@ -23,9 +23,7 @@ def pdf_file_name(company_name: str, date_text: str) -> str:
 
 def render_pdf(application_id: str) -> str:
     """Otwiera trasę podglądu w przeglądarce kontenera i drukuje PDF do wolumenu."""
-    from playwright.sync_api import Error as PlaywrightError
-    from playwright.sync_api import sync_playwright
-
+    # Kompozycja przed przeglądarką: brak danych i brak aplikacji mają padać bez startu Chromium.
     composition = compose_application(application_id)
     company_name = (
         composition["experience_list"][0]["company_name"] if composition["experience_list"] else application_id
@@ -35,6 +33,9 @@ def render_pdf(application_id: str) -> str:
     pdf_dir = qualification_home() / PDF_DIR_NAME
     pdf_dir.mkdir(parents=True, exist_ok=True)
     pdf_path = pdf_dir / pdf_file_name(company_name, date_text)
+
+    from playwright.sync_api import Error as PlaywrightError
+    from playwright.sync_api import sync_playwright
 
     try:
         with sync_playwright() as playwright:
