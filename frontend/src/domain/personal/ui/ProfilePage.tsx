@@ -3,6 +3,7 @@ import { For, Show, createResource, createSignal } from "solid-js";
 import { createStore, produce } from "solid-js/store";
 
 import {
+  deleteRole,
   loadPersonalProfile,
   savePersonalProfile,
   uploadPhoto,
@@ -133,6 +134,26 @@ export function ProfilePage(): JSX.Element {
         draft.education_list.splice(index, 1);
       }),
     );
+
+  const removeRolePrivate = async (index: number) => {
+    setProblemText("");
+    setSavedText("");
+    const roleId = profile.role_private_list[index]?.role_id;
+    if (roleId === undefined) {
+      return;
+    }
+    const result = await deleteRole(roleId);
+    if (!result.ok) {
+      setProblemText(`${result.problem.detail} ${result.problem.errors}`.trim());
+      return;
+    }
+    setProfile(
+      produce((draft) => {
+        draft.role_private_list.splice(index, 1);
+      }),
+    );
+    setSavedText("Rola usunięta razem z firmą i faktami.");
+  };
 
   const removeCertification = (index: number) =>
     setProfile(
@@ -331,24 +352,44 @@ export function ProfilePage(): JSX.Element {
 
           <section class={group}>
             <strong>Firmy i okresy</strong>
-            <p class={note}>role_id łączy te dane z faktami agenta. Kolejność w CV wynika z dat.</p>
+            <p class={note}>
+              Firma i okres to prywatna połowa roli. Usunięcie kasuje też rolę i jej fakty po stronie agenta —
+              nie da się tego cofnąć, a rola użyta w zapisanej aplikacji zostanie odrzucona.
+            </p>
             <For each={profile.role_private_list}>
               {(role, index) => (
-                <div class={row}>
-                  <Input value={role.role_id} readOnly />
-                  <Input
-                    value={role.company_name}
-                    onInput={(event) => setProfile("role_private_list", index(), "company_name", event.currentTarget.value)}
-                  />
-                  <Input
-                    value={role.period_start}
-                    onInput={(event) => setProfile("role_private_list", index(), "period_start", event.currentTarget.value)}
-                  />
-                  <Input
-                    value={role.period_end ?? ""}
-                    placeholder="do (puste = obecnie)"
-                    onInput={(event) => setProfile("role_private_list", index(), "period_end", event.currentTarget.value)}
-                  />
+                <div class={entry}>
+                  <div class={row}>
+                    <Input
+                      value={role.company_name}
+                      placeholder="firma"
+                      onInput={(event) =>
+                        setProfile("role_private_list", index(), "company_name", event.currentTarget.value)
+                      }
+                    />
+                    <Input
+                      value={role.period_start}
+                      placeholder="od (np. 2019-03)"
+                      onInput={(event) =>
+                        setProfile("role_private_list", index(), "period_start", event.currentTarget.value)
+                      }
+                    />
+                    <Input
+                      value={role.period_end ?? ""}
+                      placeholder="do (puste = obecnie)"
+                      onInput={(event) =>
+                        setProfile("role_private_list", index(), "period_end", event.currentTarget.value)
+                      }
+                    />
+                    <Input
+                      value={role.location ?? ""}
+                      placeholder="miasto"
+                      onInput={(event) => setProfile("role_private_list", index(), "location", event.currentTarget.value)}
+                    />
+                    <Button intent="secondary" size="sm" onClick={() => removeRolePrivate(index())}>
+                      Usuń
+                    </Button>
+                  </div>
                 </div>
               )}
             </For>

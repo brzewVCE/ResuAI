@@ -68,3 +68,10 @@ def load_qualification_catalog() -> dict:
             for row in project_row_list
         ],
     }
+
+
+def delete_role(role_id: str) -> None:
+    """Rola znika z katalogu razem ze swoimi faktami. Wywołujący sprawdza użycie w aplikacjach."""
+    with closing(connect_qualification()) as connection, connection:
+        connection.execute("DELETE FROM qualifications WHERE role_id = ?", (role_id,))
+        connection.execute("DELETE FROM roles WHERE role_id = ?", (role_id,))

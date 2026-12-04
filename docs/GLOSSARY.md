@@ -83,3 +83,7 @@ _Avoid_: brakujące pole, warning
 **Wpis dwujęzyczny**:
 Wpis profilu osobowego, który istnieje w CV w obu językach: nazwa uczelni (PL i EN), tytuł edukacji (PL i EN), opis edukacji (PL i EN), nazwa certyfikatu (PL i EN). Zasada „oba albo żaden”: pola wymagane muszą być wypełnione w obu językach, pola opcjonalne — w obu albo w żadnym. Zapis profilu odrzuca wpis z dziurą w jednym języku (`invalid_payload` ze ścieżką pola), bo CV w tym języku pokazałoby puste miejsce.
 _Avoid_: tłumaczenie opcjonalne, pole na później
+
+**Kasowanie roli** (`role_in_use`):
+Usunięcie roli jest dwustronne: kasuje `role_private` z profilu i rolę z faktami z katalogu, więc agent przestaje ją widzieć. Rola wskazana przez zapisaną aplikację jest nieusuwalna — odpowiedź 409 `role_in_use` z listą aplikacji, bo rekord aplikacji jest niezmienny. `role_id` zostaje kluczem łączenia i nie pokazuje się w interfejsie; użytkownik rozpoznaje rolę po firmie, okresie i mieście.
+_Avoid_: usuwanie firmy, twarde kasowanie, cascade

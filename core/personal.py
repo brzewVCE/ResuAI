@@ -167,3 +167,9 @@ def save_personal_profile(payload: dict) -> None:
                     role_private.get("location"),
                 ),
             )
+
+
+def delete_role_private(role_id: str) -> None:
+    """Usuwa prywatną połowę roli: firmę, okres i miasto."""
+    with closing(connect_personal()) as connection, connection:
+        connection.execute("DELETE FROM role_private WHERE role_id = ?", (role_id,))

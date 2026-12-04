@@ -139,3 +139,17 @@ class ApplicationNotFoundError(NotFoundError):
 
     def error_list(self) -> list[str]:
         return [self.application_id]
+
+
+class RoleInUseError(ConflictError):
+    """Rola jest użyta w zapisanej aplikacji — usunięcie złamałoby niezmienny rekord."""
+
+    code = "role_in_use"
+
+    def __init__(self, role_id: str, application_id_list: list[str]) -> None:
+        super().__init__(f"role in use: {role_id}")
+        self.role_id = role_id
+        self.application_id_list = application_id_list
+
+    def error_list(self) -> list[str]:
+        return [self.role_id, *self.application_id_list]

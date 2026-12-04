@@ -254,3 +254,14 @@ def find_application_for_console_list() -> list[dict]:
         }
         for application in application_list
     ]
+
+
+def application_id_list_using_role(role_id: str) -> list[str]:
+    """Aplikacje, których zapisany draft wskazuje na rolę. Rekord jest niezmienny, więc blokują kasowanie."""
+    application_id_set: set[str] = set()
+    with closing(connect_qualification()) as connection:
+        for row in connection.execute("SELECT application_id, cv_draft_json FROM cv_versions"):
+            draft = json.loads(row["cv_draft_json"])
+            if any(experience.get("role_id") == role_id for experience in draft.get("experience", [])):
+                application_id_set.add(row["application_id"])
+    return sorted(application_id_set)

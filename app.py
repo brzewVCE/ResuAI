@@ -19,11 +19,12 @@ except Exception:  # noqa: BLE001 — brak langchain nie może blokować importu
 import spa as spa_console
 
 import core.preview as preview
-from core.errors import ResuaiError
+from core.errors import InvalidPayloadError, ResuaiError, RoleInUseError
 from core.merge import compose_application
-from core.application import find_application_for_console_list
+from core.application import application_id_list_using_role, find_application_for_console_list
+from core.catalog import delete_role
 from core.db import connect_personal, init_schema, personal_home
-from core.personal import load_personal_profile, save_personal_profile
+from core.personal import delete_role_private, load_personal_profile, save_personal_profile
 from core.render import render_pdf
 
 app = Flask(__name__)
@@ -295,6 +296,23 @@ def api_personal():
 @app.route('/api/personal/save', methods=['POST'])
 def api_personal_save():
     save_personal_profile(request.get_json(silent=True) or {})
+    return jsonify(load_personal_profile())
+
+
+@app.route('/api/role/delete', methods=['POST'])
+def api_role_delete():
+    """Kasuje rolę dwustronnie: firma z profilu, fakty z katalogu. Użyta w aplikacji — odmowa."""
+    payload = request.get_json(silent=True) or {}
+    role_id = payload.get("role_id")
+    if not isinstance(role_id, str) or not role_id.strip():
+        raise InvalidPayloadError("role_id")
+
+    application_id_list = application_id_list_using_role(role_id)
+    if application_id_list:
+        raise RoleInUseError(role_id, application_id_list)
+
+    delete_role(role_id)
+    delete_role_private(role_id)
     return jsonify(load_personal_profile())
 
 

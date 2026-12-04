@@ -14,3 +14,7 @@ export function uploadPhoto(file: File): Promise<ApiResult<{ status: string; pro
   body.set("photo", file);
   return fetchJson("/api/photo/upload", { method: "POST", body });
 }
+
+export function deleteRole(roleId: string): Promise<ApiResult<PersonalProfile>> {
+  return postJson<PersonalProfile>("/api/role/delete", { role_id: roleId });
+}
