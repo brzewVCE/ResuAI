@@ -15,6 +15,7 @@ import spa as spa_console
 import core.preview as preview
 from core.errors import ResuaiError
 from core.merge import compose_application
+from core.db import personal_home
 from core.render import render_pdf
 
 app = Flask(__name__)
@@ -22,7 +23,9 @@ app = Flask(__name__)
 PROJECT_ROOT = os.path.dirname(__file__)
 STATIC_FOLDER = os.path.join(PROJECT_ROOT, 'static')
 SCRIPTS_FOLDER = os.path.join(STATIC_FOLDER, 'scripts')
-UPLOADS_FOLDER = os.path.join(STATIC_FOLDER, 'uploads')
+def uploads_folder() -> str:
+    """Zdjęcia leżą w wolumenie profilu, nie w kodzie — /app jest tylko do odczytu."""
+    return str(personal_home() / "uploads")
 USER_RESUME_MD_PATH = os.path.join(SCRIPTS_FOLDER, 'resume.md')
 USER_RESUME_JSON_PATH = os.path.join(SCRIPTS_FOLDER, 'resume.json')
 USER_RESUME_PL_PATH = os.path.join(SCRIPTS_FOLDER, 'resume_pl.json')
@@ -347,18 +350,19 @@ def upload_photo():
         _, ext = os.path.splitext(original_filename)
         new_filename = f"profile_image{ext.lower()}" 
         
-        if not os.path.exists(UPLOADS_FOLDER):
-            os.makedirs(UPLOADS_FOLDER)
-            
-        for old_file_candidate in os.listdir(UPLOADS_FOLDER):
+        current_uploads_folder = uploads_folder()
+        if not os.path.exists(current_uploads_folder):
+            os.makedirs(current_uploads_folder)
+
+        for old_file_candidate in os.listdir(current_uploads_folder):
             if old_file_candidate.startswith("profile_image."):
                 try:
-                    os.remove(os.path.join(UPLOADS_FOLDER, old_file_candidate))
+                    os.remove(os.path.join(current_uploads_folder, old_file_candidate))
                     print(f"Removed old profile image: {old_file_candidate}")
                 except OSError as e:
                     print(f"Error removing old profile image {old_file_candidate}: {e}")
 
-        save_path = os.path.join(UPLOADS_FOLDER, new_filename)
+        save_path = os.path.join(current_uploads_folder, new_filename)
         
         try:
             file.save(save_path)
@@ -906,27 +910,22 @@ def api_guide(language):
 
 
 if __name__ == '__main__':
-    # (Ensure uploads folder, template resume.json, batman.png, and ai_config.json are handled as before)
-    if not os.path.exists(UPLOADS_FOLDER): os.makedirs(UPLOADS_FOLDER)
-    if not os.path.exists(TEMPLATE_RESUME_JSON_PATH):
-        print(f"CRITICAL: Template resume JSON {TEMPLATE_RESUME_JSON_PATH} not found. Creating minimal.")
-        try:
-            with open(TEMPLATE_RESUME_JSON_PATH, 'w', encoding='utf-8') as f: json.dump(MINIMAL_DEFAULT_JSON.copy(), f, indent=4)
-        except Exception as e: print(f"Failed to create minimal template: {e}")
-    # ...
+    os.makedirs(uploads_folder(), exist_ok=True)
 
-    ensure_ai_config_exists()
-    if ai_handler.CONFIG is None: 
-        ai_handler.load_config() 
-    
-    # THIS IS THE CORRECTED SECTION (like line 471 from your error)
-    if ai_handler.MODEL is None and ai_handler.CONFIG is not None:
-        print("Attempting to initialize LLM at app startup (MODEL check)...")
-        ai_handler.initialize_llm()
-    elif ai_handler.MODEL is None and ai_handler.CONFIG is None:
-        print("Warning: AI Config not loaded and LLM not initialized at startup.")
-    elif ai_handler.MODEL is not None: # Corrected from CLIENT
-        print("LLM (MODEL) already initialized.")
+    # Stara warstwa AI nie może blokować startu konsoli: /app jest tylko do odczytu,
+    # a cały ten blok znika w tickecie 09 razem z ai_handler.
+    try:
+        if not os.path.exists(TEMPLATE_RESUME_JSON_PATH):
+            with open(TEMPLATE_RESUME_JSON_PATH, 'w', encoding='utf-8') as template_file:
+                json.dump(MINIMAL_DEFAULT_JSON.copy(), template_file, indent=4)
+
+        ensure_ai_config_exists()
+        if ai_handler.CONFIG is None:
+            ai_handler.load_config()
+        if ai_handler.MODEL is None and ai_handler.CONFIG is not None:
+            ai_handler.initialize_llm()
+    except Exception as legacy_error:
+        print(f"Legacy AI layer unavailable: {legacy_error}")
 
     # W kontenerze nasłuch na wszystkich interfejsach; na świat wystawia go binding compose (127.0.0.1).
     app.run(host="0.0.0.0", port=int(os.environ.get("RESUAI_PORT", "5000")), debug=False)
