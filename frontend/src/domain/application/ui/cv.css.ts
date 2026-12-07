@@ -13,6 +13,26 @@ export const sheet = style({
   lineHeight: vars.font.lineHeight.relaxed,
 });
 
+export const headerRow = style({
+  display: "flex",
+  justifyContent: "space-between",
+  alignItems: "flex-start",
+  gap: space.lg,
+});
+
+export const headerText = style({
+  display: "grid",
+  gap: space.xs,
+});
+
+export const photo = style({
+  width: "6rem",
+  height: "6rem",
+  borderRadius: "50%",
+  objectFit: "cover",
+  flexShrink: 0,
+});
+
 export const name = style({
   fontSize: vars.font.size.xl,
   fontWeight: vars.font.weight.semibold,

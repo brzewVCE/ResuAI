@@ -5,7 +5,10 @@ import type { CompositionBody } from "@/domain/application/model/composition";
 import {
   bulletList,
   contactLine,
+  headerRow,
+  headerText,
   name,
+  photo,
   roleHeader,
   roleMeta,
   roleTitle,
@@ -15,6 +18,7 @@ import {
 
 type CvDocumentProps = {
   composition: CompositionBody;
+  photoUrl: string;
 };
 
 function periodLabel(periodStart: string, periodEnd: string | null): string {
@@ -33,13 +37,20 @@ function pickLanguage(polishText: string, englishText: string | null, languageCo
 export function CvDocument(props: CvDocumentProps): JSX.Element {
   return (
     <article class={sheet} data-cv-ready>
-      <header>
-        <h1 class={name}>{props.composition.full_name}</h1>
-        <p class={contactLine}>
-          {props.composition.contact_item_list
-            .map((item) => `${item.label}: ${item.value}`)
-            .join(" · ")}
-        </p>
+      <header class={headerRow}>
+        <div class={headerText}>
+          <h1 class={name}>{props.composition.full_name}</h1>
+          <p class={contactLine}>
+            {props.composition.contact_item_list
+              .map((item) => `${item.label}: ${item.value}`)
+              .join(" · ")}
+          </p>
+        </div>
+        <Show when={props.photoUrl}>
+          {(photoUrl) => (
+            <img class={photo} src={photoUrl()} alt={props.composition.full_name} />
+          )}
+        </Show>
       </header>
 
       <Show when={props.composition.experience_list.length > 0}>

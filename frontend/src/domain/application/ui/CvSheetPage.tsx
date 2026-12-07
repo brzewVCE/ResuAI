@@ -3,6 +3,7 @@ import { Show, createResource, createSignal } from "solid-js";
 import { A } from "@solidjs/router";
 
 import type { ApiResult } from "@/shared/api/client";
+import { loadRequestPreviewToken } from "@/shared/api/preview-token";
 import type { CompositionBody } from "@/domain/application/model/composition";
 import { CvDocument } from "@/domain/application/ui/CvDocument";
 import type { ProblemState } from "@/shared/error/problem";
@@ -24,8 +25,18 @@ type CvSheetPageProps = {
 /** Powłoka dokumentu CV: pasek akcji, komunikat błędu i ten sam dokument, z którego powstaje PDF. */
 export const CvSheetPage: Component<CvSheetPageProps> = (props) => {
   const [composition] = createResource(() => props.compositionKey, props.loadComposition);
+  const [photoToken] = createResource(loadRequestPreviewToken);
   const [pdfProblem, setPdfProblem] = createSignal("");
   const [isRendering, setIsRendering] = createSignal(false);
+
+  /** Zdjęcie leży za tą samą granicą co CV, więc idzie przez token podglądu. */
+  const photoUrl = (composition: CompositionBody): string => {
+    const token = photoToken();
+    if (!composition.profile_picture_path || !token) {
+      return "";
+    }
+    return `/api/photo?t=${encodeURIComponent(token)}`;
+  };
 
   const downloadPdf = async () => {
     setPdfProblem("");
@@ -75,7 +86,7 @@ export const CvSheetPage: Component<CvSheetPageProps> = (props) => {
               <span>{pdfProblem()}</span>
             </Show>
           </div>
-          <CvDocument composition={loaded()} />
+          <CvDocument composition={loaded()} photoUrl={photoUrl(loaded())} />
         </>
       )}
     </Show>
