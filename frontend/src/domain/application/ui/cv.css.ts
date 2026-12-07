@@ -3,53 +3,71 @@ import { style } from "@vanilla-extract/css";
 import { vars } from "@/styles/theme/contract.css";
 import { space } from "@/styles/tokens/spacing";
 
+/** Arkusz A4: ten sam rozmiar w podglądzie i w PDF-ie, więc nic się nie przesuwa przy druku. */
 export const sheet = style({
-  maxWidth: "48rem",
+  boxSizing: "border-box",
+  width: "210mm",
+  minHeight: "297mm",
   margin: "0 auto",
-  padding: "2.5rem",
+  padding: "40px",
   background: vars.color.bg.surface,
   color: vars.color.text.primary,
-  fontFamily: vars.font.family.body,
-  lineHeight: vars.font.lineHeight.relaxed,
+  fontFamily: vars.font.family.document,
+  fontSize: "11pt",
+  lineHeight: "1.6",
+  "@media": {
+    print: {
+      margin: 0,
+      boxShadow: "none",
+    },
+  },
 });
 
 export const headerRow = style({
   display: "flex",
   justifyContent: "space-between",
   alignItems: "flex-start",
-  gap: space.lg,
+  gap: "30px",
 });
 
 export const headerText = style({
   display: "grid",
   gap: space.xs,
+  flex: 1,
 });
 
 export const photo = style({
-  width: "6rem",
-  height: "6rem",
+  width: "120px",
+  height: "120px",
   borderRadius: "50%",
   objectFit: "cover",
+  border: `2px solid ${vars.color.border.default}`,
   flexShrink: 0,
 });
 
 export const name = style({
-  fontSize: vars.font.size.xl,
-  fontWeight: vars.font.weight.semibold,
   margin: 0,
+  paddingBottom: "0.2em",
+  fontSize: "2.5em",
+  letterSpacing: "0.1em",
+  fontWeight: vars.font.weight.semibold,
+  borderBottom: `1px solid ${vars.color.text.secondary}`,
 });
 
 export const contactLine = style({
-  fontSize: vars.font.size.sm,
+  margin: 0,
+  fontSize: "0.95em",
   color: vars.color.text.secondary,
 });
 
 export const sectionTitle = style({
-  marginTop: space.lg,
-  marginBottom: space.sm,
-  fontSize: vars.font.size.lg,
+  marginTop: "1em",
+  marginBottom: "0.25em",
+  paddingBottom: "0.1em",
+  fontSize: "1.2em",
   fontWeight: vars.font.weight.semibold,
-  borderBottom: `1px solid ${vars.color.border.default}`,
+  borderBottom: `1px solid ${vars.color.text.secondary}`,
+  breakAfter: "avoid",
 });
 
 export const roleHeader = style({
@@ -59,20 +77,21 @@ export const roleHeader = style({
 });
 
 export const roleTitle = style({
-  fontWeight: vars.font.weight.semibold,
   margin: 0,
-  fontSize: vars.font.size.md,
+  fontSize: "1em",
+  fontWeight: vars.font.weight.semibold,
 });
 
 export const roleMeta = style({
-  fontSize: vars.font.size.sm,
+  margin: "0.2em 0 0",
+  fontSize: "0.9em",
   color: vars.color.text.secondary,
 });
 
 export const bulletList = style({
-  margin: `${space.sm} 0 0`,
-  paddingLeft: space.lg,
-  fontSize: vars.font.size.sm,
+  margin: "0.2em 0 1em",
+  paddingLeft: "1.5em",
+  fontSize: "0.95em",
 });
 
 export const status = style({

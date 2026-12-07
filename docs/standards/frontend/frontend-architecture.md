@@ -63,6 +63,8 @@ Ta sama powłoka rysuje dwa dokumenty: `/cv/:applicationId` (zapisana aplikacja)
 
 Znacznik gotowości to element z `data-cv-ready` ustawiany po wczytaniu kompozycji. Render bez tego znacznika to błąd `render_failed`, nie PDF z pustymi sekcjami.
 
+Arkusz CV ma stałą geometrię A4 (`210mm`/`297mm`, `11pt`), a `@page` w `global.css` ustawia `size: A4; margin: 0` — marginesy robi padding arkusza, więc podgląd i PDF stoją w tym samym miejscu. Dokument używa własnej rodziny `font.family.document` (Liberation Sans, DejaVu Sans, Arial, fallback `sans-serif`), a nie `body`: `system-ui` dobiera kroj per glif i polskie znaki wychodziły w PDF-ie inną czcionką niż reszta zdania. Wydruk ukrywa chrome aplikacji — nawigację, pasek akcji i tło shella (`@media print` w `shell.css.ts` i `cv.css.ts`), bo do PDF-a ma trafić sam dokument.
+
 ## 6. Typowanie
 
 - **R-F8** — `any` jest zakazany. Dozwolone: `unknown` w obsłudze ścieżek błędów, typy generyczne, unie dyskryminowane, dokładne typy DTO.

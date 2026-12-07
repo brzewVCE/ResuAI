@@ -35,7 +35,7 @@ def _print_page(page_url: str, pdf_path: Path) -> None:
             page.wait_for_selector(READY_SELECTOR, timeout=READY_TIMEOUT_MS)
             # Zdjęcie profilowe dociąga się po kompozycji: bez tego czekania PDF wychodzi bez niego.
             page.wait_for_load_state("networkidle")
-            page.pdf(path=str(pdf_path), format="A4", print_background=True)
+            page.pdf(path=str(pdf_path), prefer_css_page_size=True, print_background=True)
             browser.close()
     except PlaywrightError as exc:
         raise RenderError(str(exc)) from exc

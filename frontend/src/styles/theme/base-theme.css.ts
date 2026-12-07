@@ -33,6 +33,9 @@ export const baseThemeClass = createTheme(vars, {
   font: {
     family: {
       body: "Inter, system-ui, sans-serif",
+      // Dokument CV musi mieć polskie znaki z jednej rodziny: `system-ui` dobiera kroj per glif
+      // i w PDF-ie „ś" wychodzi inną czcionką niż reszta zdania.
+      document: '"Liberation Sans", "DejaVu Sans", Arial, Helvetica, sans-serif',
       mono: "JetBrains Mono, monospace",
     },
     size: {

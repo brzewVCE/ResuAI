@@ -31,6 +31,7 @@ export const vars = createThemeContract({
   font: {
     family: {
       body: null,
+      document: null,
       mono: null,
     },
     size: {
