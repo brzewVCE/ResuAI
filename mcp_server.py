@@ -19,11 +19,14 @@ from core.validate import validate_cv_draft
 
 MESSAGE_BY_CODE = {
     "invalid_language": "Język spoza listy: dozwolone pl albo en.",
+    "invalid_payload": "Brak wymaganego pola draftu albo zły typ.",
+    "empty_experience": "Draft nie ma żadnej roli albo rola nie ma punktów.",
+    "limit_exceeded": "Draft przekracza próg z tabeli limitów.",
+    "regulated_title": "Tytuł prezentowany jest zastrzeżony ustawowo.",
     "missing_translation": "CV w tym języku wymaga tłumaczenia, którego nie ma w bazie.",
     "missing_guidelines": "Wytyczne stylu są puste — użytkownik musi je wpisać w konsoli.",
     "missing_qualification_note": "Notatka kwalifikacyjna jest pusta — użytkownik musi ją wpisać w konsoli.",
-    "qualification_in_use": "Ten wpis jest użyty w zapisanej aplikacji — nie da się go usunąć.",
-    "role_in_use": "Ta rola jest użyta w zapisanej aplikacji — nie da się jej usunąć.",
+    "application_not_found": "Nie ma aplikacji o tym identyfikatorze.",
 }
 DEFAULT_MESSAGE = "Nieoczekiwany błąd serwera."
 
@@ -111,6 +114,44 @@ def load_writing_guidelines_tool(language: str) -> str:
 )
 def load_qualification_note_tool() -> str:
     return json.dumps(dispatch_tool_call("load_qualification_note", {}), ensure_ascii=False)
+
+
+@mcp_server.tool(
+    name="create_application",
+    description="Zapisuje draft CV jako rewizję 1. Wejście: cv_draft w kształcie z kontraktu.",
+)
+def create_application_tool(cv_draft: dict) -> str:
+    return json.dumps(dispatch_tool_call("create_application", cv_draft), ensure_ascii=False)
+
+
+@mcp_server.tool(
+    name="find_application_list",
+    description="Lista zapisanych aplikacji: firma, tytuł, data, rewizja, ścieżka PDF.",
+)
+def find_application_list_tool() -> str:
+    return json.dumps(dispatch_tool_call("find_application_list", {}), ensure_ascii=False)
+
+
+@mcp_server.tool(
+    name="load_application",
+    description="Zapisany draft aplikacji z numerem rewizji i hashem wytycznych stylu.",
+)
+def load_application_tool(application_id: str) -> str:
+    return json.dumps(
+        dispatch_tool_call("load_application", {"application_id": application_id}),
+        ensure_ascii=False,
+    )
+
+
+@mcp_server.tool(
+    name="create_cv_revision",
+    description="Nowa rewizja istniejącej aplikacji; poprzednia zostaje nietknięta.",
+)
+def create_cv_revision_tool(application_id: str) -> str:
+    return json.dumps(
+        dispatch_tool_call("create_cv_revision", {"application_id": application_id}),
+        ensure_ascii=False,
+    )
 
 
 def main() -> None:

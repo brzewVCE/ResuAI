@@ -5,7 +5,9 @@
 
 Ten dokument mówi, jakie narzędzia istnieją, jaki JSON wchodzi i wychodzi oraz jaki kształt ma błąd. Moduły i przepływ są w [architektura.md](architektura.md). Nazwy podlegają [../standards/coding/naming.md](../standards/coding/naming.md).
 
-Transport MCP to stdio. W wersji dockerowej agent uruchamia `docker run -i --rm -v resuai-qualifications:/data resuai mcp` — szczegóły w [docker.md](docker.md).
+Transport MCP to stdio. W wersji dockerowej agent uruchamia `docker run -i --rm --network none -v resuai-qualifications:/data -e RESUAI_QUALIFICATION_HOME=/data -e RESUAI_HOST_PORT=57321 resuai python mcp_server.py` — szczegóły w [docker.md](docker.md), gotowy wpis w `.mcp.json`.
+
+`tools/list` musi zwracać sześć narzędzi z tego dokumentu. Narzędzie, które istnieje w `tool_by_name_dict`, a nie ma dekoratora `@mcp_server.tool`, jest dla agenta nieistniejące — pilnuje tego `tests/test_mcp_tools.py`.
 
 ## Zasady ogólne
 

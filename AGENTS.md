@@ -36,7 +36,7 @@ docker compose logs -f console
 docker compose run --rm console python -m pytest
 ```
 
-Agent uruchamia MCP jako `docker run -i --rm --network none -v resuai-qualifications:/data resuai python mcp_server.py`. Konfiguracja jest w `docs/system/docker.md`.
+Agent uruchamia MCP jako `docker run -i --rm --network none -v resuai-qualifications:/data -e RESUAI_QUALIFICATION_HOME=/data -e RESUAI_HOST_PORT=57321 resuai python mcp_server.py`. Obie zmienne są obowiązkowe: bez pierwszej proces czyta `~/.local/share/resuai/qualifications` w kontenerze zamiast wolumenu, bez drugiej `preview_url` nie trafia w port konsoli. Gotowy wpis leży w `.mcp.json`, opis w `docs/system/docker.md`.
 
 Zmianę uznaje się za sprawdzoną tylko wtedy, gdy uruchomiono testy dotyczące ścieżki, której dotyczy: `docker compose run --rm console python -m pytest tests/ -q`. Brak testu na daną ścieżkę to luka do domknięcia, nie zgoda na „sprawdziłem ręcznie”.
 
