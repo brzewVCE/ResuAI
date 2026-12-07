@@ -48,16 +48,29 @@ services:
 
 volumes:
   resuai-qualifications:
+    name: resuai-qualifications
   resuai-personal:
+    name: resuai-personal
 ```
 
 Port hostowy czytany jest tylko z `RESUAI_HOST_PORT`; brak zmiennej znaczy `57321`. Wartość wchodzi do `preview_url` zwracanego przez `create_application`, więc agent dostaje poprawny adres bez konfiguracji po swojej stronie.
 
-`healthcheck` wchodzi do `compose.yaml` dopiero razem z trasą `GET /api/health` (ticket 09); dziś ten route nie istnieje, więc healthcheck zgłaszałby kontener jako unhealthy mimo poprawnej pracy.
+Nazwy wolumenów są przypięte przez `name:`, bo agent montuje wolumen poza compose: `docker run -v resuai-qualifications:/data`. Bez przypięcia compose prefiksuje nazwę nazwą projektu (`resuai_resuai-qualifications`), a `docker run` z literałem z tej dokumentacji tworzy **nowy, pusty** wolumen — agent widzi zero notatek i zero aplikacji, bez żadnego błędu. Instalacja założona przed przypięciem nazw ma dane w wolumenach z prefiksem; przenosi je raz:
+
+```bash
+for VOLUME in qualifications personal; do
+  docker volume create "resuai-$VOLUME" >/dev/null
+  docker run --rm -v "resuai_resuai-$VOLUME":/from -v "resuai-$VOLUME":/to alpine sh -c 'cp -a /from/. /to/'
+done
+```
+
+Stare wolumeny zostają nietknięte, więc nic nie ginie — nowe są kopią. `compose.yaml` nie ma `healthcheck`: trasa `GET /api/health` istnieje, ale nic jej nie woła, więc healthcheck nie miałby odbiorcy.
 
 MCP nie jest usługą compose — agent uruchamia go jako proces jednorazowy, bo stdio wymaga, żeby kontener żył dokładnie tyle, co sesja agenta.
 
 ## Podłączenie do agenta
+
+W repo leży gotowy [`.mcp.json`](../../.mcp.json): Claude Code i klienci czytający ten plik biorą serwer bez żadnej konfiguracji. Reszta agentów dostaje ten sam wpis ręcznie:
 
 ```json
 {
@@ -113,6 +126,7 @@ Pierwsze uruchomienie bez wolumenów tworzy puste bazy. Dane startowe z `fixture
 docker compose run --rm console python fixtures/seed.py bruce_wayne
 ```
 
+Seed kasuje profil osobowy, więc odmawia pracy, gdy w bazach jest już notatka albo imię: wypisuje powód i kończy się kodem 1. Na instalacji z prawdziwymi danymi nie nadpisze niczego przez przypadek — najpierw usuń dane świadomie.
 Wolumeny **nie** są w repo i nie mogą być commitowane. Kopia zapasowa danych osobowych:
 
 ```bash

@@ -15,5 +15,10 @@ services:
       - resuai-personal:/personal
 
 volumes:
+  # Nazwy przypięte do literałów z dokumentacji: agent montuje wolumen przez
+  # `docker run -v resuai-qualifications:/data`, a bez `name:` compose prefiksuje
+  # wolumen nazwą projektu i agent dostaje pusty wolumen bez żadnego błędu.
   resuai-qualifications:
+    name: resuai-qualifications
   resuai-personal:
+    name: resuai-personal

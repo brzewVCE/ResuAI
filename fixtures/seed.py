@@ -19,6 +19,20 @@ def _now() -> str:
     return datetime.now(UTC).isoformat()
 
 
+def has_seeded_data() -> bool:
+    """Czy w bazach są już dane użytkownika: notatka albo profil. Seed wtedy odmawia."""
+    init_schema()
+
+    with closing(connect_qualification()) as connection:
+        note_row = connection.execute("SELECT text FROM qualification_note WHERE note_key = 'note'").fetchone()
+    with closing(connect_personal()) as connection:
+        profile_row = connection.execute("SELECT full_name FROM profile").fetchone()
+
+    has_note = note_row is not None and bool(note_row["text"].strip())
+    has_profile = profile_row is not None and bool(profile_row["full_name"].strip())
+    return has_note or has_profile
+
+
 def seed_qualification_note(fixture_name: str) -> None:
     """Wgrywa notatkę kwalifikacyjną z fixtures/<nazwa>/note.md — jedyne źródło treści CV."""
     note_text = (FIXTURE_DIR / fixture_name / "note.md").read_text(encoding="utf-8")
@@ -88,3 +102,15 @@ def seed_personal_profile(fixture_name: str) -> None:
                 ),
             )
 
+
+if __name__ == "__main__":
+    # Wgranie fixture kasuje profil osobowy, więc na instalacji z danymi seed odmawia.
+    fixture_name = sys.argv[1] if len(sys.argv) > 1 else "bruce_wayne"
+
+    if has_seeded_data():
+        print("Notatka albo profil mają już dane — seed przerwany. Nadpisałby dane osobowe.")
+        raise SystemExit(1)
+
+    seed_qualification_note(fixture_name)
+    seed_personal_profile(fixture_name)
+    print(f"Wgrano fixtures/{fixture_name}.")
