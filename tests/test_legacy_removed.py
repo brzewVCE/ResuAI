@@ -1,5 +1,6 @@
 """Warstwa AI zniknęła: repo jest serwerem danych dla agenta, nie generatorem przez klucz API."""
 
+import re
 from pathlib import Path
 
 import pytest
@@ -76,12 +77,18 @@ def test_no_legacy_route_is_registered():
     assert rule_set & LEGACY_ROUTE_SET == set()
 
 
+def _requirement_name_set() -> set[str]:
+    """Nazwy z `requirements.txt`: bez komentarzy i bez specyfikatorów wersji."""
+    name_set = set()
+    for line in (REPO_DIR / "requirements.txt").read_text(encoding="utf-8").splitlines():
+        requirement_text = line.split("#", 1)[0].strip()
+        if requirement_text:
+            name_set.add(re.split(r"[<>=!~\[ ]", requirement_text, maxsplit=1)[0].lower())
+    return name_set
+
+
 def test_requirements_keep_only_console_dependencies():
-    requirement_name_set = {
-        line.strip().lower()
-        for line in (REPO_DIR / "requirements.txt").read_text(encoding="utf-8").splitlines()
-        if line.strip()
-    }
+    requirement_name_set = _requirement_name_set()
 
     assert requirement_name_set & FORBIDDEN_DEPENDENCY_SET == set()
     assert {"flask", "playwright", "mcp"} <= requirement_name_set

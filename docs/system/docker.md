@@ -86,6 +86,7 @@ Obraz jest dwuetapowy: etap `node` buduje SPA, etap docelowy bierze tylko gotowe
 
 1. **Etap `node`** — `node:22-alpine`, `npm ci`, `npm run build` w `frontend/`. Wynik `frontend/dist/` idzie do etapu docelowego jako `static/app/`.
 2. **Etap docelowy** — baza `mcr.microsoft.com/playwright/python`, przeglądarka i zależności systemowe już w niej, a render PDF to jedyne miejsce, gdzie Playwright jest potrzebny.
+   Wersja pakietu `playwright` w `requirements.txt` jest przypięta do tagu tej bazy: obraz ma przeglądarki jednej wersji, a `pip` bez przypięcia wciąga najnowszego klienta i render pada z `Executable doesn't exist`. Podnoszenie wersji to jedna zmiana na dwóch plikach; pilnuje tego `tests/test_render_runtime.py`.
 
 Build SPA nie trafia do runtime'u: w obrazie końcowym nie ma katalogu `node_modules` ani `node`.
 

@@ -1,5 +1,7 @@
 flask
-playwright
+# Przypięte do tagu bazy w Dockerfile: pip instaluje klienta, obraz ma przeglądarki tej samej wersji.
+# Zmiana jednej strony bez drugiej kończy się `Executable doesn't exist` przy renderze PDF.
+playwright==1.49.0
 Werkzeug
 mcp
 pytest
