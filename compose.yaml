@@ -1,0 +1,24 @@
+services:
+  console:
+    build: .
+    image: resuai
+    command: ["python", "app.py"]
+    ports:
+      - "127.0.0.1:${RESUAI_HOST_PORT:-57321}:5000"
+    environment:
+      RESUAI_QUALIFICATION_HOME: /data
+      RESUAI_PERSONAL_HOME: /personal
+      RESUAI_PORT: "5000"
+      RESUAI_HOST_PORT: ${RESUAI_HOST_PORT:-57321}
+    volumes:
+      - resuai-qualifications:/data
+      - resuai-personal:/personal
+
+volumes:
+  # Nazwy przypięte do literałów z dokumentacji: agent montuje wolumen przez
+  # `docker run -v resuai-qualifications:/data`, a bez `name:` compose prefiksuje
+  # wolumen nazwą projektu i agent dostaje pusty wolumen bez żadnego błędu.
+  resuai-qualifications:
+    name: resuai-qualifications
+  resuai-personal:
+    name: resuai-personal

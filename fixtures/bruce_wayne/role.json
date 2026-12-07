@@ -1,0 +1,16 @@
+{
+  "role_list": [
+    {
+      "company_name": "Wayne Enterprises",
+      "period_start": "2019-03",
+      "period_end": null,
+      "description_text": "Backend developer w zespole płatności. Wdrożyłem potok CI/CD, który skrócił czas wdrożenia z 45 do 6 minut. Przepisałem moduł rozliczeń na asynchroniczny, redukując czas odpowiedzi API z 900 do 180 ms. Utrzymywałem bazę PostgreSQL o rozmiarze 400 GB i wprowadziłem procedurę odtwarzania po awarii."
+    },
+    {
+      "company_name": "Wayne Foundation",
+      "period_start": "2016-01",
+      "period_end": "2019-02",
+      "description_text": "Analityk systemów. Opisałem 40 procesów biznesowych w formie diagramów i skróciłem wdrożenie nowego analityka z trzech tygodni do pięciu dni. Zaprojektowałem integrację z systemem księgowym, która wyeliminowała ręczne uzgadnianie faktur."
+    }
+  ]
+}

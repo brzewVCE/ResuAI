@@ -1,0 +1,52 @@
+{
+  "profile": {
+    "full_name": "Bruce Wayne",
+    "profile_picture_path": null
+  },
+  "contact_item_list": [
+    {
+      "contact_item_id": "c_001",
+      "type": "email",
+      "label": "E-mail",
+      "value": "bruce@wayne.example",
+      "link": "mailto:bruce@wayne.example"
+    },
+    {
+      "contact_item_id": "c_002",
+      "type": "phone",
+      "label": "Telefon",
+      "value": "+1 555 0100",
+      "link": null
+    },
+    {
+      "contact_item_id": "c_003",
+      "type": "linkedin",
+      "label": "LinkedIn",
+      "value": "in/bruce-wayne",
+      "link": "https://linkedin.com/in/bruce-wayne"
+    }
+  ],
+  "education_list": [
+    {
+      "education_id": "e_001",
+      "university_pl": "Uniwersytet Gotham",
+      "university_en": "Gotham University",
+      "location": "Gotham",
+      "date": "2014-06",
+      "description_pl": "Specjalizacja: systemy rozproszone.",
+      "description_en": "Specialisation: distributed systems.",
+      "degree_pl": "Magister informatyki",
+      "degree_en": "Master of Science in Computer Science"
+    }
+  ],
+  "certification_list": [
+    {
+      "certification_id": "cert_001",
+      "name_pl": "AWS Certified Solutions Architect",
+      "name_en": "AWS Certified Solutions Architect",
+      "issuer": "Amazon Web Services",
+      "cert_id": "AWS-1234",
+      "date": "2022-05"
+    }
+  ]
+}

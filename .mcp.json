@@ -1,0 +1,23 @@
+{
+  "mcpServers": {
+    "resuai": {
+      "command": "docker",
+      "args": [
+        "run",
+        "-i",
+        "--rm",
+        "--network",
+        "none",
+        "-v",
+        "resuai-qualifications:/data",
+        "-e",
+        "RESUAI_QUALIFICATION_HOME=/data",
+        "-e",
+        "RESUAI_HOST_PORT=57321",
+        "resuai",
+        "python",
+        "mcp_server.py"
+      ]
+    }
+  }
+}

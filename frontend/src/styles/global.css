@@ -1,0 +1,13 @@
+@import "tailwindcss";
+
+/* PDF i podgląd to jeden arkusz A4: marginesy robi padding arkusza, nie przeglądarka. */
+@page {
+  size: A4;
+  margin: 0;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--app-bg);
+}
