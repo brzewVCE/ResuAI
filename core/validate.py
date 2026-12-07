@@ -1,4 +1,4 @@
-"""Walidacja draftu: agent pisze treść CV, więc sprawdzamy kształt i granice, nie identyfikatory."""
+"""Walidacja draftu: agent pisze treść CV, więc sprawdzamy kształt i granice."""
 
 from core.errors import (
     EmptyExperienceError,
@@ -50,15 +50,6 @@ def _require_text_list(entry: dict, key: str, path: str) -> list[str]:
     return [item.strip() for item in value]
 
 
-def _require_optional_text(entry: dict, key: str, path: str) -> str | None:
-    value = entry.get(key)
-    if value is None:
-        return None
-    if not isinstance(value, str):
-        raise InvalidPayloadError(f"{path}.{key}")
-    return value.strip() or None
-
-
 def _validate_shape(cv_draft: dict) -> None:
     for field_name in ("posting_url", "posting_summary"):
         if not isinstance(cv_draft.get(field_name), str) or not cv_draft[field_name].strip():
@@ -76,10 +67,8 @@ def _validate_shape(cv_draft: dict) -> None:
         path = f"experience[{index}]"
         if not isinstance(experience, dict):
             raise InvalidPayloadError(path)
+        _require_text(experience, "role_id", path)
         _require_text(experience, "title_presented", path)
-        _require_text(experience, "company_name", path)
-        _require_text(experience, "period_start", path)
-        _require_optional_text(experience, "period_end", path)
         bullet_list = _require_text_list(experience, "bullet_list", path)
         if not bullet_list:
             raise EmptyExperienceError(f"{path}.bullet_list")

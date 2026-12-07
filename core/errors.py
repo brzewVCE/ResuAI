@@ -142,3 +142,16 @@ class MissingQualificationNoteError(ValidationError):
 
     def error_list(self) -> list[str]:
         return [self.note_key]
+
+
+class MissingRoleCatalogError(ValidationError):
+    """Katalog ról jest pusty: agent nie ma do czego dopisać punktów pod ofertę."""
+
+    code = "missing_role_catalog"
+
+    def __init__(self, catalog_kind: str) -> None:
+        super().__init__(f"missing role catalog: {catalog_kind}")
+        self.catalog_kind = catalog_kind
+
+    def error_list(self) -> list[str]:
+        return [self.catalog_kind]

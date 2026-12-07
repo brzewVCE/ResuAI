@@ -5,6 +5,7 @@ import copy
 import pytest
 
 from core.db import connect_qualification
+from core.role import save_role_catalog
 from mcp_server import dispatch_tool_call
 from tests.support import valid_draft
 
@@ -95,14 +96,33 @@ def test_project_count_above_limit_is_rejected(seeded_homes):
     assert envelope["errors"] == "max_project_count"
 
 
-def test_missing_company_is_rejected_with_path(seeded_homes):
+def test_unknown_role_id_is_rejected_with_path(seeded_homes):
     draft = valid_draft()
-    draft["experience"][0]["company_name"] = "  "
+    draft["experience"][0]["role_id"] = "01a24000-0000-7000-8000-0000000000ff"
 
     envelope = dispatch_tool_call("create_application", draft)
 
     assert envelope["code"] == "invalid_payload"
-    assert envelope["errors"] == "experience[0].company_name"
+    assert envelope["errors"] == "experience[0].role_id"
+
+
+def test_role_from_the_catalog_missing_in_the_draft_is_rejected(seeded_homes):
+    draft = valid_draft()
+    draft["experience"] = draft["experience"][:1]
+
+    envelope = dispatch_tool_call("create_application", draft)
+
+    assert envelope["code"] == "invalid_payload"
+    assert envelope["errors"] == "experience.role_id_list"
+
+
+def test_empty_role_catalog_blocks_the_agent(seeded_homes):
+    save_role_catalog([])
+
+    envelope = dispatch_tool_call("create_application", valid_draft())
+
+    assert envelope["code"] == "missing_role_catalog"
+    assert envelope["message"].endswith(".")
 
 
 def test_regulated_title_is_rejected(seeded_homes):

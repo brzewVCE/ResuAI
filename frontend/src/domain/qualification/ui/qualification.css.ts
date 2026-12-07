@@ -70,3 +70,12 @@ export const fieldLabel = style({
   fontSize: vars.font.size.sm,
   color: vars.color.text.secondary,
 });
+
+export const roleRow = style({
+  display: "grid",
+  gap: space.sm,
+  gridTemplateColumns: "2fr 1fr 1fr",
+  alignItems: "end",
+});
+
+export const roleTextArea = style([textArea, { minHeight: "4rem" }]);

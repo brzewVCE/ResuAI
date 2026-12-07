@@ -4,6 +4,7 @@ import io
 
 import pytest
 
+from tests.support import seed_role_catalog
 import app as console_module
 from core.db import init_schema
 from core.preview import preview_token
@@ -17,6 +18,7 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setenv("RESUAI_QUALIFICATION_HOME", str(tmp_path / "qualifications"))
     monkeypatch.setenv("RESUAI_PERSONAL_HOME", str(tmp_path / "personal"))
     init_schema()
+    seed_role_catalog()
     seed_qualification_note("bruce_wayne")
     seed_personal_profile("bruce_wayne")
     console_module.app.config.update(TESTING=True)

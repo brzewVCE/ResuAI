@@ -7,7 +7,7 @@ from core.db import init_schema
 from core.merge import compose_application
 from fixtures.seed import seed_personal_profile, seed_qualification_note
 from mcp_server import dispatch_tool_call
-from tests.support import valid_draft
+from tests.support import seed_role_catalog, valid_draft
 
 
 @pytest.fixture
@@ -15,6 +15,7 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setenv("RESUAI_QUALIFICATION_HOME", str(tmp_path / "qualifications"))
     monkeypatch.setenv("RESUAI_PERSONAL_HOME", str(tmp_path / "personal"))
     init_schema()
+    seed_role_catalog()
     seed_qualification_note("bruce_wayne")
     seed_personal_profile("bruce_wayne")
     console_module.app.config.update(TESTING=True)

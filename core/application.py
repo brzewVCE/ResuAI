@@ -8,6 +8,7 @@ from core.db import connect_qualification
 from core.errors import ApplicationNotFoundError
 from core.guidelines import guidelines_hash_or_empty
 from core.ids import new_id
+from core.role import build_experience_list
 
 EVENT_TYPE_LIST = (
     "application_create",
@@ -20,12 +21,20 @@ def _now() -> str:
 
 
 def create_application_record(cv_draft: dict) -> dict:
-    """Zapisuje draft jako rewizję 1. Zwraca identyfikatory i numer rewizji."""
+    """Zapisuje draft jako rewizję 1. Zwraca identyfikatory i numer rewizji.
+
+    Doświadczenie dostaje firmę i okres z katalogu ról, więc rekord jest zamknięty:
+    późniejsza zmiana katalogu nie przepisuje historii.
+    """
     posting_id = new_id()
     application_id = new_id()
     cv_version_id = new_id()
     created_at = _now()
-    draft_json = json.dumps(cv_draft, ensure_ascii=False, sort_keys=True)
+    draft_json = json.dumps(
+        {**cv_draft, "experience": build_experience_list(cv_draft)},
+        ensure_ascii=False,
+        sort_keys=True,
+    )
 
     with closing(connect_qualification()) as connection, connection:
         connection.execute(

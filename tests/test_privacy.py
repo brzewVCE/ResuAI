@@ -10,7 +10,7 @@ import core.personal
 from core.db import init_schema
 from fixtures.seed import seed_personal_profile, seed_qualification_note
 from mcp_server import dispatch_tool_call
-from tests.support import valid_draft
+from tests.support import seed_role_catalog, valid_draft
 
 FORBIDDEN_KEY_SET = {
     "data",
@@ -50,6 +50,7 @@ def seeded_homes_local(tmp_path, monkeypatch):
     monkeypatch.setenv("RESUAI_QUALIFICATION_HOME", str(tmp_path / "qualifications"))
     monkeypatch.setenv("RESUAI_PERSONAL_HOME", str(tmp_path / "personal"))
     init_schema()
+    seed_role_catalog()
     seed_qualification_note("bruce_wayne")
     seed_personal_profile("bruce_wayne")
 
@@ -68,6 +69,7 @@ def _envelope_list() -> list[dict]:
     return [
         dispatch_tool_call("load_writing_guidelines", {"language": "pl"}),
         dispatch_tool_call("load_qualification_note", {}),
+        dispatch_tool_call("load_role_catalog", {}),
         created,
         dispatch_tool_call("find_application_list", {}),
         dispatch_tool_call("load_application", {"application_id": created["application_id"]}),

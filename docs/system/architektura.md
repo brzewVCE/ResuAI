@@ -33,7 +33,7 @@ flowchart LR
 
 | Magazyn | Kto czyta | Kto zapisuje |
 |---|---|---|
-| `resuai.db` (wolumen `resuai-qualifications`, w kontenerze `/data`) | proces MCP, konsola | proces MCP (aplikacje, rewizje, zdarzenia), konsola (kwalifikacje w edytorze) |
+| `resuai.db` (wolumen `resuai-qualifications`, w kontenerze `/data`) | proces MCP, konsola | proces MCP (aplikacje, rewizje, zdarzenia), konsola (katalog ról, notatka, wytyczne) |
 | `personal.db` (wolumen `resuai-personal`, w kontenerze `/personal`) | **wyłącznie konsola** | wyłącznie konsola |
 | `/data/pdf/` | konsola, proces MCP (ścieżka) | `core/render.py` |
 | `/personal/uploads/` | konsola | konsola |
@@ -44,7 +44,7 @@ Proces MCP nie ma zamontowanego wolumenu `resuai-personal` i nie importuje modu�
 
 ```text
 1. Użytkownik podaje agentowi URL oferty. Agent otwiera ją sam — ResuAI nie pobiera treści.
-2. Agent: load_writing_guidelines(language) + load_qualification_note() — oba czytają `resuai.db`
+2. Agent: load_writing_guidelines(language) + load_qualification_note() + load_role_catalog() — wszystkie trzy czytają `resuai.db`
 3. Agent układa CV: wybiera fakty, kolejność, projekty, grupy umiejętności, proponuje tytuły prezentowane.
 4. Agent: create_application(cv_draft)
 5. core/validate.py odrzuca albo przepuszcza cały draft.
@@ -54,7 +54,7 @@ Proces MCP nie ma zamontowanego wolumenu `resuai-personal` i nie importuje modu�
 9. Odpowiedź: application_id, cv_version_id, preview_url, pdf_path.
 ```
 
-Kolejność ról w CV narzuca serwer: sortowanie po dacie z `personal.db`. Agent dat nie widzi, więc nie może przestawić chronologii.
+Doświadczenie jest strukturą użytkownika: firmy i okresy leżą w katalogu ról (`resuai.db`), a agent dopisuje do każdej roli tytuł i punkty pod ofertę. Każda rola katalogu musi wystąpić w CV, więc doświadczenie nie wypada; kolejność narzuca serwer, sortując po `period_start` malejąco. Firma i okres trafiają do zapisanego draftu, więc późniejsza zmiana katalogu nie przepisuje historii.
 
 Ponowny render po uzupełnieniu danych osobowych to `create_cv_revision(application_id)`: nowa rewizja, stara zostaje.
 

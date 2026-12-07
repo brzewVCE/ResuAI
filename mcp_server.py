@@ -11,6 +11,7 @@ from core.application import (
     load_application,
 )
 from core.qualification import load_qualification_note
+from core.role import load_role_catalog
 from core.db import init_qualification_schema
 from core.errors import ResuaiError
 from core.guidelines import load_writing_guidelines
@@ -26,6 +27,7 @@ MESSAGE_BY_CODE = {
     "missing_translation": "CV w tym języku wymaga tłumaczenia, którego nie ma w bazie.",
     "missing_guidelines": "Wytyczne stylu są puste — użytkownik musi je wpisać w konsoli.",
     "missing_qualification_note": "Notatka kwalifikacyjna jest pusta — użytkownik musi ją wpisać w konsoli.",
+    "missing_role_catalog": "Katalog ról jest pusty — użytkownik musi dodać role w konsoli.",
     "application_not_found": "Nie ma aplikacji o tym identyfikatorze.",
 }
 DEFAULT_MESSAGE = "Nieoczekiwany błąd serwera."
@@ -38,6 +40,10 @@ def _load_writing_guidelines_tool(argument_dict: dict) -> dict:
 
 def _load_qualification_note_tool(argument_dict: dict) -> dict:
     return {"status": "ok", "note": load_qualification_note()}
+
+
+def _load_role_catalog_tool(argument_dict: dict) -> dict:
+    return {"status": "ok", "role_list": load_role_catalog()}
 
 
 def _create_application_tool(argument_dict: dict) -> dict:
@@ -74,6 +80,7 @@ def _create_cv_revision_tool(argument_dict: dict) -> dict:
 tool_by_name_dict = {
     "load_writing_guidelines": _load_writing_guidelines_tool,
     "load_qualification_note": _load_qualification_note_tool,
+    "load_role_catalog": _load_role_catalog_tool,
     "create_application": _create_application_tool,
     "find_application_list": _find_application_list_tool,
     "load_application": _load_application_tool,
@@ -114,6 +121,14 @@ def load_writing_guidelines_tool(language: str) -> str:
 )
 def load_qualification_note_tool() -> str:
     return json.dumps(dispatch_tool_call("load_qualification_note", {}), ensure_ascii=False)
+
+
+@mcp_server.tool(
+    name="load_role_catalog",
+    description="Katalog ról: firmy i okresy, do których dopisujesz punkty pod ofertę.",
+)
+def load_role_catalog_tool() -> str:
+    return json.dumps(dispatch_tool_call("load_role_catalog", {}), ensure_ascii=False)
 
 
 @mcp_server.tool(

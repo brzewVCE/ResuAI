@@ -4,7 +4,7 @@ import pytest
 
 from core.application import create_application_record
 from core.errors import MissingTranslationError
-from core.merge import compose_application, merge_cv
+from core.merge import compose_application
 from core.personal import load_personal_profile, save_personal_profile
 from tests.support import valid_draft
 
@@ -23,22 +23,13 @@ def test_composition_joins_agent_content_with_personal_data(seeded_homes):
 
 
 def test_experience_is_ordered_by_period_desc(seeded_homes):
-    draft = valid_draft()
-    draft["experience"].append(
-        {
-            "title_presented": "Systems Analyst",
-            "company_name": "Wayne Foundation",
-            "period_start": "2016-01",
-            "period_end": "2019-02",
-            "bullet_list": ["Opisałem 40 procesów biznesowych", "Skróciłem wdrożenie analityka"],
-        }
-    )
+    created = create_application_record(valid_draft())
 
-    composition = merge_cv(draft)
+    composition = compose_application(created["application_id"])
 
     assert [experience["company_name"] for experience in composition["experience_list"]] == [
         "Wayne Enterprises",
-        "Wayne Foundation",
+        "Gotham Labs",
     ]
 
 
@@ -50,7 +41,9 @@ def test_english_composition_without_translation_is_a_hard_error(seeded_homes):
 
 
 def test_english_composition_uses_english_personal_fields(seeded_homes):
-    composition = merge_cv(valid_draft("en"))
+    created = create_application_record(valid_draft("en"))
+
+    composition = compose_application(created["application_id"])
 
     assert composition["education_list"][0]["university_en"] == "Gotham University"
     assert composition["certification_list"][0]["name_en"]

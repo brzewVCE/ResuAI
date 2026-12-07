@@ -8,7 +8,7 @@ import app as console_module
 from core.db import init_schema
 from fixtures.seed import seed_personal_profile, seed_qualification_note
 from mcp_server import dispatch_tool_call
-from tests.support import valid_draft
+from tests.support import seed_role_catalog, valid_draft
 
 
 @pytest.fixture
@@ -16,6 +16,7 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setenv("RESUAI_QUALIFICATION_HOME", str(tmp_path / "qualifications"))
     monkeypatch.setenv("RESUAI_PERSONAL_HOME", str(tmp_path / "personal"))
     init_schema()
+    seed_role_catalog()
     seed_qualification_note("bruce_wayne")
     seed_personal_profile("bruce_wayne")
     console_module.app.config.update(TESTING=True)
@@ -133,3 +134,24 @@ def test_pdf_for_unknown_application_returns_problem_json(client):
     assert response.status_code == 404
     assert response.content_type.startswith("application/problem+json")
     assert "01a2410b-3bd1-7cc2-abcd-da3f994eb2ea" in response.get_json()["errors"]
+
+
+def test_role_catalog_roundtrip_through_the_console(client):
+    role_list = client.get("/api/role").get_json()["role_list"]
+    assert len(role_list) == 2
+
+    role_list[0]["company_name"] = "Wayne Enterprises Sp. z o.o."
+    saved_role_list = client.post("/api/role/save", json={"role_list": role_list}).get_json()["role_list"]
+
+    assert saved_role_list[0]["company_name"] == "Wayne Enterprises Sp. z o.o."
+
+
+def test_role_without_description_is_rejected_with_problem_json(client):
+    response = client.post(
+        "/api/role/save",
+        json={"role_list": [{"company_name": "Acme", "period_start": "2020-01", "description_text": " "}]},
+    )
+
+    assert response.status_code == 400
+    assert response.content_type.startswith("application/problem+json")
+    assert response.get_json()["errors"] == "role_list[0].description_text"

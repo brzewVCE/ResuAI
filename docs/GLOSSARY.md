@@ -4,8 +4,12 @@ Narzędzie lokalne: agent generuje CV pod konkretną ofertę, ResuAI trzyma kwal
 
 ## Kwalifikacje
 
+**Rola** (`role`):
+Wpis katalogu doświadczenia: firma, okres i opis roli pisany przez użytkownika. Struktura CV jest stała — agent dostaje katalog przez `load_role_catalog()` i dopisuje do każdej roli tytuł prezentowany i punkty pod konkretną ofertę, więc firma i data nigdy nie pochodzą od agenta. Pusty katalog to błąd `missing_role_catalog`. Leży w `resuai.db`, bo agent musi go widzieć.
+_Avoid_: firma, wpis doświadczenia, employment, pozycja w CV
+
 **Notatka kwalifikacyjna** (`qualification_note`):
-Wolny tekst, w którym użytkownik własnymi słowami opisuje doświadczenie, projekty i umiejętności. Jedyne źródło treści CV. Agent czyta ją przez `load_qualification_note()`; pusty tekst to błąd `missing_qualification_note`.
+Wolny tekst o tym, czego nie ma w katalogu ról: umiejętności, projekty, efekty i kontekst pracy. Agent czyta ją przez `load_qualification_note()`; pusty tekst to błąd `missing_qualification_note`. Firmy, okresy i opisy ról są w katalogu ról, nie tutaj.
 _Avoid_: katalog, fakty, kwalifikacje z ID, baza faktów
 
 **Wytyczne stylu** (`writing_guidelines`):

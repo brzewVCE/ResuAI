@@ -20,6 +20,7 @@ from core.merge import build_preview_composition, compose_application
 from core.personal import load_personal_profile, save_personal_profile
 from core.qualification import load_note_for_console, save_qualification_note
 from core.render import render_pdf, render_preview_pdf
+from core.role import load_role_catalog, save_role_catalog
 
 app = Flask(__name__)
 
@@ -139,6 +140,18 @@ def api_note_save():
     payload = request.get_json(silent=True) or {}
     save_qualification_note(payload.get("text", ""))
     return jsonify(load_note_for_console())
+
+
+@app.route('/api/role')
+def api_role():
+    """Katalog ról: firmy i okresy, do których agent dopisuje treść pod ofertę."""
+    return jsonify({"role_list": load_role_catalog()})
+
+
+@app.route('/api/role/save', methods=['POST'])
+def api_role_save():
+    payload = request.get_json(silent=True) or {}
+    return jsonify({"role_list": save_role_catalog(payload.get("role_list", []))})
 
 
 @app.route('/api/cv-token')

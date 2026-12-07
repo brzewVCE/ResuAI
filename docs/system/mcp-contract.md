@@ -7,7 +7,7 @@ Ten dokument mówi, jakie narzędzia istnieją, jaki JSON wchodzi i wychodzi ora
 
 Transport MCP to stdio. W wersji dockerowej agent uruchamia `docker run -i --rm --network none -v resuai-qualifications:/data -e RESUAI_QUALIFICATION_HOME=/data -e RESUAI_HOST_PORT=57321 resuai python mcp_server.py` — szczegóły w [docker.md](docker.md), gotowy wpis w `.mcp.json`.
 
-`tools/list` musi zwracać sześć narzędzi z tego dokumentu. Narzędzie, które istnieje w `tool_by_name_dict`, a nie ma dekoratora `@mcp_server.tool`, jest dla agenta nieistniejące — pilnuje tego `tests/test_mcp_tools.py`.
+`tools/list` musi zwracać siedem narzędzi z tego dokumentu. Narzędzie, które istnieje w `tool_by_name_dict`, a nie ma dekoratora `@mcp_server.tool`, jest dla agenta nieistniejące — pilnuje tego `tests/test_mcp_tools.py`.
 
 ## Zasady ogólne
 
@@ -41,6 +41,7 @@ Każde narzędzie zwraca `status: "ok"` albo `status: "error"`. Błąd nie rzuca
 | `missing_translation` | CV w języku, w którym brakuje tłumaczenia pola z `personal.db` | lista ścieżek pól |
 | `missing_guidelines` | tekst wytycznych jest pusty | `text` |
 | `missing_qualification_note` | notatka kwalifikacyjna jest pusta | `note` |
+| `missing_role_catalog` | katalog ról jest pusty — agent nie ma do czego dopisać punktów | `role` |
 | `application_not_found` | brak aplikacji o tym ID | ID |
 | `render_failed` | Playwright nie wygenerował PDF-a | komunikat |
 
@@ -71,6 +72,12 @@ Wejście: `language` (`pl` | `en`). Wyjście: `{"status":"ok","language":"pl","g
 
 Jeden tekst dla obu języków: język CV wynika z draftu, nie z wytycznych. Pusty tekst kończy się błędem `missing_guidelines`; `guidelines_hash` trafia do `cv_versions` przy każdej rewizji, więc rekord wie, według jakich reguł powstał.
 
+## `load_role_catalog()`
+
+Wejście: brak. Wyjście: `{"status":"ok","role_list":[{"role_id","company_name","period_start","period_end","description_text"}]}`, najnowsza rola pierwsza.
+
+Katalog ról to struktura doświadczenia użytkownika, wpisywana w konsoli. Agent dostaje firmy, okresy i opis roli — z opisu pisze punkty i tytuł prezentowany pod konkretną ofertę. Pusty katalog kończy się błędem `missing_role_catalog`: bez ról nie ma do czego dopisać treści.
+
 ## `create_application(cv_draft)`
 
 ```json
@@ -80,10 +87,8 @@ Jeden tekst dla obu języków: język CV wynika z draftu, nie z wytycznych. Pust
   "posting_summary": "Backend do płatności: Python, Postgres, Kubernetes, 4 lata doświadczenia.",
   "experience": [
     {
+      "role_id": "0193f2d1-...",
       "title_presented": "Senior Backend Engineer",
-      "company_name": "Acme",
-      "period_start": "2021-04",
-      "period_end": null,
       "bullet_list": ["Cut deployment time from 45 to 6 minutes with a CI/CD pipeline", "Rewrote billing asynchronously, cutting response time from 900 to 180 ms"]
     }
   ],
@@ -92,7 +97,7 @@ Jeden tekst dla obu języków: język CV wynika z draftu, nie z wytycznych. Pust
 }
 ```
 
-Agent pisze treść w języku z `language`. Firma i okres pochodzą z notatki użytkownika — agent ich nie wymyśla, tylko przepisuje. Kolejność doświadczenia narzuca serwer: sortowanie po `period_start` malejąco.
+Agent pisze treść w języku z `language`. `role_id` wskazuje wpis z `load_role_catalog()`: firma i okres pochodzą z katalogu użytkownika, nie z draftu, więc agent ich nie wymyśla ani nie gubi. Każda rola katalogu musi wystąpić dokładnie raz — brak wpisu to `invalid_payload` ze ścieżką `experience.role_id_list`, nieznany `role_id` to `invalid_payload` ze ścieżką `experience[i].role_id`. Kolejność narzuca serwer: sortowanie po `period_start` malejąco, po odczytaniu firmy i okresu z katalogu. Serwer zapisuje firmę i okres w draftcie, więc późniejsza zmiana katalogu nie przepisuje historii.
 
 Walidator odrzuca całość, jeśli którykolwiek warunek z tabeli błędów zachodzi. Nie „naprawia” draftu.
 
@@ -139,6 +144,8 @@ Konsola to SPA, więc backend dzieli się na dwie role: trasy SPA zwracają `ind
 | GET | `/api/cv-token` | token podglądu dla bieżącej sesji konsoli |
 | GET | `/api/personal` | profil osobowy: imię, kontakt, edukacja, certyfikaty, ścieżka zdjęcia |
 | POST | `/api/personal/save` | zapis danych osobowych, walidacja pól i par językowych |
+| GET | `/api/role` | katalog ról: firma, okres, opis roli |
+| POST | `/api/role/save` | zapis całego katalogu ról; puste pole → 400 |
 | GET | `/api/note` | notatka kwalifikacyjna: tekst i znacznik zmiany |
 | POST | `/api/note/save` | zapis notatki, pusty tekst → 400 |
 | GET | `/api/guidelines` | tekst wytycznych stylu |

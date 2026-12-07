@@ -11,12 +11,20 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from core.db import connect_personal, connect_qualification, init_schema
+from core.role import save_role_catalog
 
 FIXTURE_DIR = Path(__file__).parent
 
 
 def _now() -> str:
     return datetime.now(UTC).isoformat()
+
+
+def seed_role_catalog(fixture_name: str) -> None:
+    """Wgrywa katalog ról z fixtures/<nazwa>/role.json — struktura doświadczenia dla agenta."""
+    role_data = json.loads((FIXTURE_DIR / fixture_name / "role.json").read_text(encoding="utf-8"))
+    init_schema()
+    save_role_catalog(role_data["role_list"])
 
 
 def has_seeded_data() -> bool:
@@ -113,4 +121,5 @@ if __name__ == "__main__":
 
     seed_qualification_note(fixture_name)
     seed_personal_profile(fixture_name)
+    seed_role_catalog(fixture_name)
     print(f"Wgrano fixtures/{fixture_name}.")

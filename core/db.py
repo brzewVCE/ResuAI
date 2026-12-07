@@ -49,6 +49,14 @@ CREATE TABLE IF NOT EXISTS writing_guidelines (
     updated_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS role (
+    role_id TEXT PRIMARY KEY,
+    company_name TEXT NOT NULL,
+    period_start TEXT NOT NULL,
+    period_end TEXT,
+    description_text TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS cv_events (
     event_id TEXT PRIMARY KEY,
     aggregate_id TEXT NOT NULL,

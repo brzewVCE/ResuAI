@@ -14,19 +14,7 @@ from core.guidelines import (
 )
 from fixtures.seed import seed_qualification_note
 from mcp_server import dispatch_tool_call
-
-
-def _draft() -> dict:
-    return {
-        "posting_url": "https://justjoin.it/offers/backend-acme",
-        "language": "pl",
-        "posting_summary": "Backend do płatności.",
-        "experience": [
-            {"role_id": "r_001", "title_presented": "Backend Developer", "qualification_id_list": ["q_001", "q_002"]}
-        ],
-        "skill_category_list": [{"category_name": "Backend", "skill_id_list": ["s_001"]}],
-        "project_id_list": ["p_001"],
-    }
+from tests.support import valid_draft
 
 
 def test_default_text_is_seeded_and_shared_by_both_languages():
@@ -95,7 +83,7 @@ def test_application_and_revision_store_the_guidelines_hash():
     seed_qualification_note("bruce_wayne")
     expected_hash = load_writing_guidelines("pl")["guidelines_hash"]
 
-    created = create_application_record(_draft())
+    created = create_application_record(valid_draft())
     revision = create_cv_revision(created["application_id"])
 
     with connect_qualification() as connection:

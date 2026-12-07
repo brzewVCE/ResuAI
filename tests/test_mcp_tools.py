@@ -12,6 +12,7 @@ from tests.support import valid_draft
 CONTRACT_TOOL_NAME_SET = {
     "load_writing_guidelines",
     "load_qualification_note",
+    "load_role_catalog",
     "create_application",
     "find_application_list",
     "load_application",
