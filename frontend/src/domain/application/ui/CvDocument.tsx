@@ -60,6 +60,19 @@ export function CvDocument(props: CvDocumentProps): JSX.Element {
         </For>
       </Show>
 
+      <Show when={props.composition.education_list.length > 0}>
+        <h2 class={sectionTitle}>Wykształcenie</h2>
+        <For each={props.composition.education_list}>
+          {(education) => (
+            <p class={roleMeta}>
+              {pickLanguage(education.degree_pl, education.degree_en, props.composition.language_code)},{" "}
+              {pickLanguage(education.university_pl, education.university_en, props.composition.language_code)} (
+              {education.date})
+            </p>
+          )}
+        </For>
+      </Show>
+
       <Show when={props.composition.skill_category_list.length > 0}>
         <h2 class={sectionTitle}>Umiejętności</h2>
         <For each={props.composition.skill_category_list}>
@@ -80,19 +93,6 @@ export function CvDocument(props: CvDocumentProps): JSX.Element {
               <p class={roleMeta}>{project.technologies.join(", ")}</p>
               <p>{project.text}</p>
             </section>
-          )}
-        </For>
-      </Show>
-
-      <Show when={props.composition.education_list.length > 0}>
-        <h2 class={sectionTitle}>Edukacja</h2>
-        <For each={props.composition.education_list}>
-          {(education) => (
-            <p class={roleMeta}>
-              {pickLanguage(education.degree_pl, education.degree_en, props.composition.language_code)},{" "}
-              {pickLanguage(education.university_pl, education.university_en, props.composition.language_code)} (
-              {education.date})
-            </p>
           )}
         </For>
       </Show>
