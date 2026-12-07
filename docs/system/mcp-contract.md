@@ -149,6 +149,8 @@ Konsola to SPA, więc backend dzieli się na dwie role: trasy SPA zwracają `ind
 
 `/cv/{application_id}?t=` jest trasą SPA, nie renderem serwerowym: Playwright otwiera ją w kontenerze i drukuje PDF po znaczniku `data-cv-ready`. Szczegóły w [architektura.md](architektura.md).
 
+SPA nie wymaga tokenu w adresie: bierze go z `?t=`, gdy link pochodzi od agenta, a gdy adres go nie ma — z `GET /api/cv-token`. Samo `/cv/{application_id}` w przeglądarce użytkownika pokazuje to samo CV.
+
 Token podglądu jest jeden na instalację i leży w wolumenie kwalifikacji (`/data/preview_token`, prawa `0600`). Czytają go oba procesy: MCP wstawia go do `preview_url`, konsola sprawdza przy `GET /api/cv/...`. Dzięki temu agent dostaje działający adres, nie znając portu ani tokenu.
 
 Błąd HTTP w kształcie RFC 7807, `Content-Type: application/problem+json`:

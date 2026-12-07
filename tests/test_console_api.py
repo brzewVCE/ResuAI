@@ -95,6 +95,17 @@ def test_preview_without_token_is_not_served(client):
     assert response.content_type.startswith("application/problem+json")
 
 
+def test_session_token_from_cv_token_endpoint_unlocks_the_composition(client):
+    """SPA czyta token z `/api/cv-token`, gdy adres `/cv/{id}` nie ma `?t=`."""
+    application_id = dispatch_tool_call("create_application", valid_draft())["application_id"]
+    token = client.get("/api/cv-token").get_json()["token"]
+
+    response = client.get(f"/api/cv/{application_id}?t={token}")
+
+    assert response.status_code == 200
+    assert response.get_json()["full_name"] == "Bruce Wayne"
+
+
 def test_pdf_for_unknown_application_returns_problem_json(client):
     response = client.post("/api/pdf/01a2410b-3bd1-7cc2-abcd-da3f994eb2ea")
 
