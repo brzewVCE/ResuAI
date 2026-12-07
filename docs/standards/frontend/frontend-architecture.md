@@ -50,6 +50,7 @@ Routing należy do `app/route`. Domeny eksportują strony i strażników, nie de
 |---|---|---|
 | `/` | `personal`, `qualification` | edytor profilu i kwalifikacji |
 | `/applications` | `application` | lista aplikacji z linkiem do PDF |
+| `/cv/preview` | `application` | podgląd CV: dane osobowe i atrapa treści agenta |
 | `/cv/:applicationId` | `application` | dokument CV, ten sam, z którego powstaje PDF |
 
 `/cv/:applicationId` musi działać także przy wejściu z zewnątrz, bo `preview_url` z `create_application` prowadzi dokładnie tutaj, z tokenem w query. Backend serwuje `index.html` dla tej ścieżki.
@@ -57,6 +58,8 @@ Routing należy do `app/route`. Domeny eksportują strony i strażników, nie de
 ## 5. Dokument CV i PDF
 
 Podgląd CV i PDF to jedno źródło: Playwright w kontenerze otwiera `/cv/:id` na własnym loopbacku, czeka na znacznik gotowości dokumentu i drukuje PDF. Nie istnieje druga, serwerowa kopia szablonu CV — gdyby istniała, podgląd i PDF rozjechałyby się przy pierwszej zmianie stylu.
+
+Ta sama powłoka rysuje dwa dokumenty: `/cv/:applicationId` (zapisana aplikacja) i `/cv/preview` (profil osobowy plus lorem ipsum w polach, które pisze agent). Różnią się tylko źródłem kompozycji i trasą PDF, więc oba składają się w `CvSheetPage`.
 
 Znacznik gotowości to element z `data-cv-ready` ustawiany po wczytaniu kompozycji. Render bez tego znacznika to błąd `render_failed`, nie PDF z pustymi sekcjami.
 

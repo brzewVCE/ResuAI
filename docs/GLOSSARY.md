@@ -42,6 +42,10 @@ _Avoid_: wersja, snapshot, zapis
 Wynik scalenia treści napisanej przez agenta z notatki z danymi osobowymi z profilu. To, co faktycznie poszło do PDF-a.
 _Avoid_: zmergowane CV, final JSON
 
+**Podgląd CV** (`cv_preview`):
+Dokument CV bez aplikacji: dane osobowe z profilu plus lorem ipsum w miejscach, które pisze agent. Służy do sprawdzenia układu i pobrania przykładowego PDF-a, zanim powstanie aplikacja. Nie tworzy rewizji ani wiersza w `resuai.db`.
+_Avoid_: szablon CV, template, preview
+
 **Zdarzenie** (`cv_event`):
 Zapis w dzienniku tylko do dopisywania: co, kiedy i przez co zostało zmienione. Źródło odtwarzalności rekordów.
 _Avoid_: log, audit, historia

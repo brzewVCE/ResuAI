@@ -10,6 +10,7 @@ TOKEN_FILE_NAME = "preview_token"
 DEFAULT_HOST_PORT = "57321"
 DEFAULT_CONTAINER_PORT = "5000"
 TOKEN_BYTE_COUNT = 24
+CV_PREVIEW_PATH = "cv/preview"
 
 
 def _token_path() -> Path:
@@ -47,6 +48,11 @@ def container_port() -> str:
 
 def internal_preview_url(application_id: str) -> str:
     return f"http://127.0.0.1:{container_port()}/cv/{application_id}?t={preview_token()}"
+
+
+def cv_preview_url() -> str:
+    """Adres podglądu CV bez aplikacji: dane osobowe plus atrapa treści agenta."""
+    return f"http://127.0.0.1:{container_port()}/{CV_PREVIEW_PATH}?t={preview_token()}"
 
 
 def is_valid_preview_token(given_token: str) -> bool:

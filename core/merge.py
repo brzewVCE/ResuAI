@@ -10,6 +10,11 @@ from core.application import load_application_record
 from core.db import connect_personal
 from core.errors import InvalidPayloadError, MissingTranslationError
 
+# Podgląd nie ma języka do wyboru: konsola jest polska, a atrapa treści nie ma tłumaczeń.
+PREVIEW_LANGUAGE_CODE = "pl"
+PLACEHOLDER_SENTENCE = "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor."
+
+
 
 def pick_language(polish_text: str | None, english_text: str | None, language_code: str) -> str:
     """Wersja językowa pola osobowego. Brak tłumaczenia to błąd, nie fallback na polski."""
@@ -108,6 +113,54 @@ def merge_cv(cv_draft: dict) -> dict:
             for project in cv_draft.get("project_list") or []
         ],
     }
+
+
+def build_placeholder_draft() -> dict:
+    """Draft na podgląd: miejsca, które pisze agent, wypełnione lorem ipsum.
+
+    Bez aplikacji konsola nie ma treści agenta, a podgląd ma pokazać układ dokumentu
+    na prawdziwych danych osobowych — więc treść agenta jest atrapą, nie pustką.
+    """
+    return {
+        "language": PREVIEW_LANGUAGE_CODE,
+        "experience": [
+            {
+                "title_presented": "Lorem ipsum dolor",
+                "company_name": "Consectetur Adipiscing",
+                "period_start": "2022-04",
+                "period_end": None,
+                "bullet_list": [
+                    PLACEHOLDER_SENTENCE,
+                    "Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+                ],
+            },
+            {
+                "title_presented": "Ut enim ad minim",
+                "company_name": "Veniam Quis Nostrud",
+                "period_start": "2019-01",
+                "period_end": "2022-03",
+                "bullet_list": ["Exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat."],
+            },
+        ],
+        "skill_category_list": [
+            {
+                "category_name": "Lorem ipsum",
+                "skill_list": ["Dolor sit", "Amet consectetur", "Adipiscing elit", "Sed do"],
+            }
+        ],
+        "project_list": [
+            {
+                "title": "Tempor incididunt",
+                "text": "Ut labore et dolore magna aliqua, quis nostrud exercitation ullamco.",
+                "technologies": ["Labore", "Dolore", "Aliqua"],
+            }
+        ],
+    }
+
+
+def build_preview_composition() -> dict:
+    """Podgląd CV bez aplikacji: dane osobowe z personal.db i atrapa treści agenta."""
+    return merge_cv(build_placeholder_draft())
 
 
 def compose_application(application_id: str) -> dict:

@@ -1,7 +1,7 @@
 import type { JSX } from "solid-js";
 import { For, Show } from "solid-js";
 
-import type { Composition } from "@/domain/application/model/composition";
+import type { CompositionBody } from "@/domain/application/model/composition";
 import {
   bulletList,
   contactLine,
@@ -14,7 +14,7 @@ import {
 } from "@/domain/application/ui/cv.css";
 
 type CvDocumentProps = {
-  composition: Composition;
+  composition: CompositionBody;
 };
 
 function periodLabel(periodStart: string, periodEnd: string | null): string {

@@ -142,14 +142,18 @@ Konsola to SPA, więc backend dzieli się na dwie role: trasy SPA zwracają `ind
 | GET | `/api/guidelines` | tekst wytycznych stylu |
 | POST | `/api/guidelines/save` | zapis wytycznych, pusty tekst → 400 |
 | GET | `/api/cv/{application_id}?t=` | kompozycja dla dokumentu CV, wymaga tokenu |
+| GET | `/api/cv-preview?t=` | kompozycja podglądu: profil osobowy i atrapa treści agenta |
 | GET | `/api/application` | lista aplikacji z firmą i tytułem z draftu |
 | GET | `/api/photo?t=` | zdjęcie profilowe, wymaga tokenu |
 | POST | `/api/photo/upload` | zdjęcie profilowe, `png`/`jpg`/`webp` |
 | POST | `/api/pdf/{application_id}` | render i pobranie PDF |
+| POST | `/api/pdf-preview` | render i pobranie PDF z podglądu |
 
 `/cv/{application_id}?t=` jest trasą SPA, nie renderem serwerowym: Playwright otwiera ją w kontenerze i drukuje PDF po znaczniku `data-cv-ready`. Szczegóły w [architektura.md](architektura.md).
 
 SPA nie wymaga tokenu w adresie: bierze go z `?t=`, gdy link pochodzi od agenta, a gdy adres go nie ma — z `GET /api/cv-token`. Samo `/cv/{application_id}` w przeglądarce użytkownika pokazuje to samo CV.
+
+`/cv/preview` to podgląd bez aplikacji: dane osobowe z `personal.db` plus lorem ipsum w polach, które pisze agent (`GET /api/cv-preview`, `POST /api/pdf-preview`). Powstaje z tego PDF `cv-preview.pdf` w wolumenie, ale żadna rewizja ani wiersz w `resuai.db` nie powstają — podgląd nie jest aplikacją.
 
 Token podglądu jest jeden na instalację i leży w wolumenie kwalifikacji (`/data/preview_token`, prawa `0600`). Czytają go oba procesy: MCP wstawia go do `preview_url`, konsola sprawdza przy `GET /api/cv/...`. Dzięki temu agent dostaje działający adres, nie znając portu ani tokenu.
 

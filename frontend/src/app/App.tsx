@@ -1,7 +1,7 @@
 import type { Component } from "solid-js";
 import { A, Route, Router } from "@solidjs/router";
 
-import { ApplicationListPage, CvPage } from "@/domain/application";
+import { ApplicationListPage, CvPage, CvPreviewPage } from "@/domain/application";
 import { ProfilePage } from "@/domain/personal";
 import { GuidelinesCard, QualificationPage } from "@/domain/qualification";
 import { editorStack, main, navigation, shell } from "@/app/shell.css";
@@ -13,6 +13,7 @@ const Shell: Component<{ children?: unknown }> = (props) => (
         Profil
       </A>
       <A href="/applications">Aplikacje</A>
+      <A href="/cv/preview">Podgląd CV</A>
     </nav>
     <main class={main}>{props.children as never}</main>
   </div>
@@ -30,6 +31,7 @@ export const App: Component = () => (
   <Router root={Shell}>
     <Route path="/" component={EditorPage} />
     <Route path="/applications" component={ApplicationListPage} />
+    <Route path="/cv/preview" component={CvPreviewPage} />
     <Route path="/cv/:applicationId" component={CvPage} />
   </Router>
 );

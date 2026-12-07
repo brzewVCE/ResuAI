@@ -16,10 +16,10 @@ from core.application import find_application_list
 from core.db import connect_personal, init_schema, personal_home
 from core.errors import ResuaiError
 from core.guidelines import load_guidelines_for_console, save_writing_guidelines
-from core.merge import compose_application
+from core.merge import build_preview_composition, compose_application
 from core.personal import load_personal_profile, save_personal_profile
 from core.qualification import load_note_for_console, save_qualification_note
-from core.render import render_pdf
+from core.render import render_pdf, render_preview_pdf
 
 app = Flask(__name__)
 
@@ -187,6 +187,25 @@ def api_photo():
 def api_pdf(application_id: str):
     try:
         pdf_path = render_pdf(application_id)
+    except ResuaiError as exc:
+        return _problem_response(exc.status, "PDF could not be rendered", exc.error_list())
+
+    return send_file(pdf_path, mimetype="application/pdf", as_attachment=True)
+
+
+@app.route('/api/cv-preview')
+def api_cv_preview():
+    """Podgląd CV bez aplikacji: dane osobowe z profilu i atrapa treści agenta."""
+    if not preview.is_valid_preview_token(request.args.get('t', '')):
+        return _problem_response(404, "Preview token is invalid", [])
+
+    return jsonify(build_preview_composition())
+
+
+@app.route('/api/pdf-preview', methods=['POST'])
+def api_pdf_preview():
+    try:
+        pdf_path = render_preview_pdf()
     except ResuaiError as exc:
         return _problem_response(exc.status, "PDF could not be rendered", exc.error_list())
 

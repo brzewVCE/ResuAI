@@ -15,7 +15,7 @@ def _make_spa(spa_dir: Path) -> Path:
 def test_client_routes_fall_back_to_index(tmp_path):
     spa_dir = _make_spa(tmp_path / "dist")
 
-    for client_route in ("", "applications", "cv/0193f2d0-0000"):
+    for client_route in ("", "applications", "cv/0193f2d0-0000", "cv/preview"):
         assert spa_file_path(client_route, spa_dir) == spa_dir.resolve() / "index.html"
 
 

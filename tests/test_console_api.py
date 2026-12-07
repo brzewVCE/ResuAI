@@ -106,6 +106,27 @@ def test_session_token_from_cv_token_endpoint_unlocks_the_composition(client):
     assert response.get_json()["full_name"] == "Bruce Wayne"
 
 
+def test_preview_composition_mixes_the_profile_with_placeholder_content(client):
+    """Podgląd bez aplikacji: dane osobowe prawdziwe, treść agenta to atrapa."""
+    token = client.get("/api/cv-token").get_json()["token"]
+
+    payload = client.get(f"/api/cv-preview?t={token}").get_json()
+
+    assert payload["full_name"] == "Bruce Wayne"
+    assert payload["language_code"] == "pl"
+    assert payload["education_list"][0]["university_pl"] == "Uniwersytet Gotham"
+    assert [experience["period_start"] for experience in payload["experience_list"]] == ["2022-04", "2019-01"]
+    assert "Lorem ipsum" in payload["experience_list"][0]["title_presented"]
+    assert "application_id" not in payload
+
+
+def test_preview_composition_without_token_is_not_served(client):
+    response = client.get("/api/cv-preview")
+
+    assert response.status_code == 404
+    assert response.content_type.startswith("application/problem+json")
+
+
 def test_pdf_for_unknown_application_returns_problem_json(client):
     response = client.post("/api/pdf/01a2410b-3bd1-7cc2-abcd-da3f994eb2ea")
 

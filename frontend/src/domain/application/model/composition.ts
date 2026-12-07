@@ -61,3 +61,6 @@ export type Composition = {
   skill_category_list: SkillCategory[];
   project_list: Project[];
 };
+
+/** To, co rysuje dokument: bez metadanych aplikacji, bo podgląd nie ma zapisu w bazie. */
+export type CompositionBody = Omit<Composition, "application_id" | "revision">;
